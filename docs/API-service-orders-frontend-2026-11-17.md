@@ -31,7 +31,15 @@ El módulo puede estar apagado para un negocio. El frontend sabe si mostrarlo po
 - `GET /api/tenants/profile` → `data.servicesEnabled` (bool).
 - Los `permissions` del login: si no hay `services:*`, no hay módulo.
 
-Si el módulo está apagado, los endpoints de abajo responden `403 FORBIDDEN`.
+Si el módulo está apagado, los endpoints de abajo responden `403 FORBIDDEN`
+(con `code: "FORBIDDEN"` y el mensaje "El módulo de servicios no está activo
+para este negocio.").
+
+**Activar/desactivar** (solo Propietario, permiso `configuration:write`):
+```
+PUT /api/tenants/services-module
+{ "enabled": true }
+```
 
 **Permisos** (vienen en `permissions` del login):
 `services:read` (ver) · `services:write` (operar) · `services:approve` (aprobar

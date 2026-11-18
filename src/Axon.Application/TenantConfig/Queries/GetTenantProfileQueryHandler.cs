@@ -57,6 +57,7 @@ public class GetTenantProfileQueryHandler : IRequestHandler<GetTenantProfileQuer
             config.Email ?? tenant.OwnerEmail,
             tenant.Slug,
             ownerName,
+            config.ServicesEnabled,
             tenant.CreatedAt);
     }
 }

@@ -1,6 +1,7 @@
 using Axon.API.Common;
 using Axon.API.DTOs.TenantConfig;
 using Axon.API.Filters;
+using Axon.API.DTOs.Services;
 using Axon.Application.TenantConfig.Commands;
 using Axon.Application.TenantConfig.Queries;
 using MediatR;
@@ -51,5 +52,17 @@ public class TenantProfileController : ControllerBase
         var result = await _mediator.Send(command);
 
         return Ok(ApiResponse<UpdateTenantProfileResult>.Ok(result, "Información del establecimiento actualizada exitosamente."));
+    }
+
+    // Activa/desactiva el módulo de servicios técnicos para el negocio. Solo el
+    // Propietario (configuration:write). Ruta propia fuera de /profile.
+    [HttpPut("/api/tenants/services-module")]
+    [RequirePermission("configuration:write")]
+    public async Task<IActionResult> ToggleServicesModule(ToggleServicesModuleRequest request)
+    {
+        await _mediator.Send(new ToggleServicesModuleCommand(request.Enabled));
+
+        return Ok(ApiResponse<string>.Ok(
+            "ok", request.Enabled ? "Módulo de servicios activado." : "Módulo de servicios desactivado."));
     }
 }

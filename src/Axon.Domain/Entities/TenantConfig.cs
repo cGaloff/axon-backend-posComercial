@@ -29,6 +29,10 @@ public class TenantConfig
     // ausencia de configuración nunca se interpreta como "sin límite".
     public decimal MermaApprovalThreshold { get; private set; }
 
+    // Enciende el apartado de servicios técnicos para este negocio (módulo 019).
+    // Apagado por defecto: nadie ve el módulo hasta que el Propietario lo activa.
+    public bool ServicesEnabled { get; private set; }
+
     public DateTime CreatedAt { get; private set; }
     public DateTime UpdatedAt { get; private set; }
 
@@ -64,6 +68,12 @@ public class TenantConfig
         }
 
         MermaApprovalThreshold = threshold;
+        UpdatedAt = DateTime.UtcNow;
+    }
+
+    public void SetServicesEnabled(bool enabled)
+    {
+        ServicesEnabled = enabled;
         UpdatedAt = DateTime.UtcNow;
     }
 

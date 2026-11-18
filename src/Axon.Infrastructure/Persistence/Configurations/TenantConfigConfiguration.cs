@@ -53,5 +53,8 @@ public class TenantConfigConfiguration : IEntityTypeConfiguration<TenantConfig>
         builder.Property(c => c.MermaApprovalThreshold)
             .HasColumnType("decimal(12,2)")
             .HasDefaultValue(0m);
+
+        builder.Property(c => c.ServicesEnabled)
+            .HasDefaultValue(false);
     }
 }

@@ -19,4 +19,5 @@ public record TenantProfileDto(
     string? Email,
     string Slug,
     string? OwnerName,
+    bool ServicesEnabled,
     DateTime CreatedAt);

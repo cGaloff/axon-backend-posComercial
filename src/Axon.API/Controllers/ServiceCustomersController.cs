@@ -12,6 +12,7 @@ namespace Axon.API.Controllers;
 [ApiController]
 [Route("api/service-customers")]
 [Authorize]
+[RequireServicesModule]
 public class ServiceCustomersController : ControllerBase
 {
     private readonly IMediator _mediator;
