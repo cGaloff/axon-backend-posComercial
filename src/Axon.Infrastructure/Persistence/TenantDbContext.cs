@@ -158,5 +158,8 @@ public class TenantDbContext : DbContext, IApplicationDbContext
         modelBuilder.ApplyConfiguration(new LoginAttemptConfiguration());
         modelBuilder.ApplyConfiguration(new ServiceCustomerConfiguration());
         modelBuilder.ApplyConfiguration(new ServiceOrderConfiguration());
+        modelBuilder.ApplyConfiguration(new ServiceOrderItemConfiguration());
+        modelBuilder.ApplyConfiguration(new ServiceInspectionPointConfiguration());
+        modelBuilder.ApplyConfiguration(new ServiceOrderStatusHistoryConfiguration());
     }
 }

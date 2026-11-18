@@ -16,10 +16,10 @@ public class GetServiceOrderByIdQueryHandler : IRequestHandler<GetServiceOrderBy
 
     public async Task<ServiceOrderDetailDto> Handle(GetServiceOrderByIdQuery request, CancellationToken cancellationToken)
     {
-        // Las colecciones (items/ficha/historial) son owned types: se cargan con
-        // el agregado automáticamente.
         var order = await _dbContext.ServiceOrders
             .AsNoTracking()
+            .Include(o => o.Items)
+            .Include(o => o.InspectionPoints)
             .FirstOrDefaultAsync(o => o.Id == request.Id, cancellationToken)
             ?? throw new DomainException("Orden de servicio no encontrada.");
 

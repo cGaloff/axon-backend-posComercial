@@ -11,6 +11,7 @@ public class ServiceCustomerConfiguration : IEntityTypeConfiguration<ServiceCust
         builder.ToTable("service_customers");
 
         builder.HasKey(c => c.Id);
+        builder.Property(c => c.Id).ValueGeneratedNever();
 
         builder.Property(c => c.Name)
             .IsRequired()

@@ -12,6 +12,9 @@ public class ServiceOrderConfiguration : IEntityTypeConfiguration<ServiceOrder>
 
         builder.HasKey(o => o.Id);
 
+        // El dominio asigna el Guid en su factory; EF no lo genera.
+        builder.Property(o => o.Id).ValueGeneratedNever();
+
         builder.Property(o => o.OrderNumber)
             .IsRequired()
             .HasMaxLength(30);
@@ -42,66 +45,28 @@ public class ServiceOrderConfiguration : IEntityTypeConfiguration<ServiceOrder>
         builder.HasIndex(o => o.CustomerId);
         builder.HasIndex(o => o.AssignedUserId);
 
+        // Hijos como entidades relacionadas (no owned): la orden se carga y muta
+        // varias veces (agregar líneas, registrar inspección, cambiar estado),
+        // y ese patrón con owned types no es soportado por el proveedor InMemory
+        // de las pruebas. FK no nula => quitar un hijo de la colección lo borra
+        // (cascade).
         builder.Navigation(o => o.Items).UsePropertyAccessMode(PropertyAccessMode.Field);
         builder.Navigation(o => o.InspectionPoints).UsePropertyAccessMode(PropertyAccessMode.Field);
         builder.Navigation(o => o.History).UsePropertyAccessMode(PropertyAccessMode.Field);
 
-        builder.OwnsMany(o => o.Items, items =>
-        {
-            items.ToTable("service_order_items");
-            items.WithOwner().HasForeignKey(i => i.ServiceOrderId);
-            items.HasKey(i => i.Id);
+        builder.HasMany(o => o.Items)
+            .WithOne()
+            .HasForeignKey(i => i.ServiceOrderId)
+            .OnDelete(DeleteBehavior.Cascade);
 
-            items.Property(i => i.ItemType)
-                .HasConversion<string>()
-                .IsRequired()
-                .HasMaxLength(20);
+        builder.HasMany(o => o.InspectionPoints)
+            .WithOne()
+            .HasForeignKey(p => p.ServiceOrderId)
+            .OnDelete(DeleteBehavior.Cascade);
 
-            items.Property(i => i.Description).IsRequired().HasMaxLength(300);
-            items.Property(i => i.UnitPrice).HasColumnType("decimal(12,2)");
-            items.Property(i => i.TaxRate).HasColumnType("decimal(9,4)").HasDefaultValue(0m);
-            items.Property(i => i.LineSubtotal).HasColumnType("decimal(12,2)");
-            items.Property(i => i.LineTax).HasColumnType("decimal(12,2)");
-            items.Property(i => i.LineTotal).HasColumnType("decimal(12,2)");
-        });
-
-        builder.OwnsMany(o => o.InspectionPoints, points =>
-        {
-            points.ToTable("service_order_inspection_points");
-            points.WithOwner().HasForeignKey(p => p.ServiceOrderId);
-            points.HasKey(p => p.Id);
-
-            points.Property(p => p.Key).IsRequired().HasMaxLength(50);
-            points.Property(p => p.Label).IsRequired().HasMaxLength(100);
-
-            points.Property(p => p.IngresoResult)
-                .HasConversion<string>()
-                .IsRequired()
-                .HasMaxLength(20);
-
-            points.Property(p => p.EntregaResult)
-                .HasConversion<string>()
-                .IsRequired()
-                .HasMaxLength(20);
-
-            points.Property(p => p.IngresoObservation).HasMaxLength(300);
-            points.Property(p => p.EntregaObservation).HasMaxLength(300);
-        });
-
-        builder.OwnsMany(o => o.History, history =>
-        {
-            history.ToTable("service_order_status_history");
-            history.WithOwner().HasForeignKey(h => h.ServiceOrderId);
-            history.HasKey(h => h.Id);
-
-            history.Property(h => h.FromStatus)
-                .HasConversion<string>()
-                .HasMaxLength(30);
-
-            history.Property(h => h.ToStatus)
-                .HasConversion<string>()
-                .IsRequired()
-                .HasMaxLength(30);
-        });
+        builder.HasMany(o => o.History)
+            .WithOne()
+            .HasForeignKey(h => h.ServiceOrderId)
+            .OnDelete(DeleteBehavior.Cascade);
     }
 }
