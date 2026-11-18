@@ -362,6 +362,9 @@ CREATE TABLE {SCHEMA_NAME}.tenant_config (
     -- un Administrador. Default seguro en 0: hasta que se configure explícitamente,
     -- TODA merma requiere aprobación (Matriz de Roles y Permisos v2, regla B).
     merma_approval_threshold DECIMAL(12, 2) NOT NULL DEFAULT 0,
+    -- Módulo de servicios técnicos (migración 019): enciende el apartado de
+    -- órdenes de servicio para este tenant.
+    services_enabled BOOLEAN NOT NULL DEFAULT false,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
@@ -520,3 +523,98 @@ CREATE TABLE {SCHEMA_NAME}.login_attempts (
 );
 
 CREATE INDEX idx_login_attempts_created_user ON {SCHEMA_NAME}.login_attempts (created_at, user_id);
+
+-- ===================== Módulo de servicios técnicos (019) =====================
+-- Órdenes de servicio, directorio de clientes, ficha de inspección, historial y
+-- consecutivo OS-xxxxxx. Los repuestos referencian products; al entregar se
+-- genera una venta con el motor existente. Permisos y rol Técnico: tenant_seed.
+
+CREATE TABLE {SCHEMA_NAME}.service_customers (
+    id UUID PRIMARY KEY,
+    name VARCHAR(200) NOT NULL,
+    document_number VARCHAR(30),
+    email VARCHAR(200),
+    phone VARCHAR(50),
+    is_active BOOLEAN NOT NULL DEFAULT true,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ
+);
+
+CREATE TABLE {SCHEMA_NAME}.service_orders (
+    id UUID PRIMARY KEY,
+    order_number VARCHAR(30) NOT NULL UNIQUE,
+    status VARCHAR(30) NOT NULL,
+    customer_id UUID REFERENCES {SCHEMA_NAME}.service_customers(id),
+    customer_name VARCHAR(200) NOT NULL,
+    customer_email VARCHAR(200),
+    customer_phone VARCHAR(50),
+    reported_problem TEXT NOT NULL,
+    diagnosis TEXT,
+    equipment_type VARCHAR(50),
+    equipment_brand VARCHAR(100),
+    equipment_model VARCHAR(100),
+    equipment_serial VARCHAR(100),
+    received_accessories TEXT,
+    unlock_code VARCHAR(100),
+    service_address VARCHAR(500),
+    notes TEXT,
+    assigned_user_id UUID,
+    received_at TIMESTAMPTZ NOT NULL,
+    promised_at TIMESTAMPTZ,
+    delivered_at TIMESTAMPTZ,
+    subtotal DECIMAL(12, 2) NOT NULL DEFAULT 0,
+    tax_total DECIMAL(12, 2) NOT NULL DEFAULT 0,
+    total DECIMAL(12, 2) NOT NULL DEFAULT 0,
+    sale_id UUID,
+    rejection_reason TEXT,
+    cancel_reason TEXT,
+    created_by UUID NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ
+);
+CREATE INDEX idx_service_orders_status ON {SCHEMA_NAME}.service_orders (status);
+CREATE INDEX idx_service_orders_customer ON {SCHEMA_NAME}.service_orders (customer_id);
+CREATE INDEX idx_service_orders_assigned ON {SCHEMA_NAME}.service_orders (assigned_user_id);
+
+CREATE TABLE {SCHEMA_NAME}.service_order_items (
+    id UUID PRIMARY KEY,
+    service_order_id UUID NOT NULL REFERENCES {SCHEMA_NAME}.service_orders(id) ON DELETE CASCADE,
+    item_type VARCHAR(20) NOT NULL,
+    product_id UUID,
+    description VARCHAR(300) NOT NULL,
+    unit_price DECIMAL(12, 2) NOT NULL,
+    quantity INT NOT NULL,
+    tax_rate DECIMAL(9, 4) NOT NULL DEFAULT 0,
+    line_subtotal DECIMAL(12, 2) NOT NULL,
+    line_tax DECIMAL(12, 2) NOT NULL,
+    line_total DECIMAL(12, 2) NOT NULL,
+    show_on_report BOOLEAN NOT NULL DEFAULT true,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX idx_service_order_items_order ON {SCHEMA_NAME}.service_order_items (service_order_id);
+
+CREATE TABLE {SCHEMA_NAME}.service_order_inspection_points (
+    id UUID PRIMARY KEY,
+    service_order_id UUID NOT NULL REFERENCES {SCHEMA_NAME}.service_orders(id) ON DELETE CASCADE,
+    key VARCHAR(50) NOT NULL,
+    label VARCHAR(100) NOT NULL,
+    sort_order INT NOT NULL,
+    ingreso_result VARCHAR(20) NOT NULL,
+    ingreso_observation VARCHAR(300),
+    entrega_result VARCHAR(20) NOT NULL,
+    entrega_observation VARCHAR(300)
+);
+CREATE INDEX idx_service_inspection_order ON {SCHEMA_NAME}.service_order_inspection_points (service_order_id);
+
+CREATE TABLE {SCHEMA_NAME}.service_order_status_history (
+    id UUID PRIMARY KEY,
+    service_order_id UUID NOT NULL REFERENCES {SCHEMA_NAME}.service_orders(id) ON DELETE CASCADE,
+    from_status VARCHAR(30),
+    to_status VARCHAR(30) NOT NULL,
+    changed_by_user_id UUID NOT NULL,
+    note TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX idx_service_history_order ON {SCHEMA_NAME}.service_order_status_history (service_order_id);
+
+CREATE SEQUENCE {SCHEMA_NAME}.service_order_number_seq START 1;

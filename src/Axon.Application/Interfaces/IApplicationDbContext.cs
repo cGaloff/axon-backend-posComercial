@@ -3,6 +3,7 @@ using Axon.Domain.Entities.CashRegister;
 using Axon.Domain.Entities.Invoicing;
 using Axon.Domain.Entities.Inventory;
 using Axon.Domain.Entities.Sales;
+using Axon.Domain.Entities.Services;
 using Axon.Domain.Entities.Suppliers;
 using Axon.Domain.Entities.Taxes;
 using Microsoft.EntityFrameworkCore;
@@ -38,6 +39,8 @@ public interface IApplicationDbContext
     DbSet<PasswordResetToken> PasswordResetTokens { get; }
     DbSet<AuditLog> AuditLogs { get; }
     DbSet<LoginAttempt> LoginAttempts { get; }
+    DbSet<ServiceOrder> ServiceOrders { get; }
+    DbSet<ServiceCustomer> ServiceCustomers { get; }
 
     // Consecutivo de factura, atómico y aislado por tenant: en Postgres usa la
     // secuencia invoice_number_seq del schema del tenant (nextval() no tiene
@@ -46,4 +49,8 @@ public interface IApplicationDbContext
     // colisionar con la de otro tenant). Ver TenantDbContext para el fallback
     // usado en proveedores no relacionales (solo pruebas).
     Task<long> GetNextInvoiceNumberAsync(CancellationToken cancellationToken);
+
+    // Consecutivo de orden de servicio (OS-xxxxxx), mismo patrón atómico por
+    // tenant que la factura: secuencia service_order_number_seq del schema.
+    Task<long> GetNextServiceOrderNumberAsync(CancellationToken cancellationToken);
 }

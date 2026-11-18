@@ -4,6 +4,7 @@ using Axon.Domain.Entities.CashRegister;
 using Axon.Domain.Entities.Invoicing;
 using Axon.Domain.Entities.Inventory;
 using Axon.Domain.Entities.Sales;
+using Axon.Domain.Entities.Services;
 using Axon.Domain.Entities.Suppliers;
 using Axon.Domain.Entities.Taxes;
 using Axon.Domain.Interfaces;
@@ -80,6 +81,24 @@ public class TenantDbContext : DbContext, IApplicationDbContext
 
     public DbSet<LoginAttempt> LoginAttempts => Set<LoginAttempt>();
 
+    public DbSet<ServiceOrder> ServiceOrders => Set<ServiceOrder>();
+
+    public DbSet<ServiceCustomer> ServiceCustomers => Set<ServiceCustomer>();
+
+    public async Task<long> GetNextServiceOrderNumberAsync(CancellationToken cancellationToken)
+    {
+        if (Database.IsRelational())
+        {
+            var rows = await Database.SqlQueryRaw<long>("SELECT nextval('service_order_number_seq')")
+                .ToListAsync(cancellationToken);
+
+            return rows[0];
+        }
+
+        // Fallback no relacional (solo pruebas InMemory): siguiente según el conteo.
+        return await ServiceOrders.LongCountAsync(cancellationToken) + 1;
+    }
+
     public async Task<long> GetNextInvoiceNumberAsync(CancellationToken cancellationToken)
     {
         if (Database.IsRelational())
@@ -137,5 +156,7 @@ public class TenantDbContext : DbContext, IApplicationDbContext
         modelBuilder.ApplyConfiguration(new PasswordResetTokenConfiguration());
         modelBuilder.ApplyConfiguration(new AuditLogConfiguration());
         modelBuilder.ApplyConfiguration(new LoginAttemptConfiguration());
+        modelBuilder.ApplyConfiguration(new ServiceCustomerConfiguration());
+        modelBuilder.ApplyConfiguration(new ServiceOrderConfiguration());
     }
 }

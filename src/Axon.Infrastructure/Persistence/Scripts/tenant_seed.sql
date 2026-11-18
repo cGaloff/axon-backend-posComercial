@@ -7,7 +7,8 @@ WITH inserted_roles AS (
         (gen_random_uuid(), 'Administrador', true, 'Gestion operativa sin nomina ni usuarios', NULL),
         (gen_random_uuid(), 'Cajero', true, 'Operacion de caja y ventas', 10),
         (gen_random_uuid(), 'Bodeguero', true, 'Gestion de inventario y proveedores', NULL),
-        (gen_random_uuid(), 'Auditor', true, 'Acceso de solo lectura para auditoria', NULL)
+        (gen_random_uuid(), 'Auditor', true, 'Acceso de solo lectura para auditoria', NULL),
+        (gen_random_uuid(), 'Técnico', true, 'Registra y trabaja órdenes de servicio', NULL)
     RETURNING id, name
 ),
 inserted_permissions AS (
@@ -35,7 +36,11 @@ inserted_permissions AS (
         (gen_random_uuid(), 'configuration', 'read'),
         (gen_random_uuid(), 'configuration', 'write'),
         (gen_random_uuid(), 'audit', 'read'),
-        (gen_random_uuid(), 'roles', 'write')
+        (gen_random_uuid(), 'roles', 'write'),
+        (gen_random_uuid(), 'services', 'read'),
+        (gen_random_uuid(), 'services', 'write'),
+        (gen_random_uuid(), 'services', 'approve'),
+        (gen_random_uuid(), 'services', 'deliver')
     RETURNING id, module, action
 )
 -- Nota sobre 'sales:void' (anular/devolver ventas, Matriz de Roles y Permisos
@@ -54,7 +59,7 @@ WHERE
     -- el tope de descuento por rol (Matriz de Roles y Permisos v2, regla C) —
     -- no la gestión completa de roles/permisos, que sigue siendo del Propietario.
     OR (r.name = 'Administrador' AND (
-        p.module IN ('inventory', 'sales', 'cash_register', 'suppliers', 'customers', 'reports')
+        p.module IN ('inventory', 'sales', 'cash_register', 'suppliers', 'customers', 'reports', 'services')
         OR (p.module = 'configuration' AND p.action = 'read')
         OR (p.module = 'roles' AND p.action = 'write')
     ))
@@ -79,6 +84,12 @@ WHERE
         OR (p.module = 'reports' AND p.action IN ('read', 'export'))
         OR (p.module = 'configuration' AND p.action = 'read')
         OR (p.module = 'audit' AND p.action = 'read')
+    ))
+    -- Técnico: opera órdenes de servicio (no entrega/cobra ni aprueba la
+    -- cotización) y lee inventario para elegir repuestos.
+    OR (r.name = 'Técnico' AND (
+        (p.module = 'services' AND p.action IN ('read', 'write'))
+        OR (p.module = 'inventory' AND p.action = 'read')
     ));
 
 INSERT INTO {SCHEMA_NAME}.units (id, name, abbreviation, is_active)
