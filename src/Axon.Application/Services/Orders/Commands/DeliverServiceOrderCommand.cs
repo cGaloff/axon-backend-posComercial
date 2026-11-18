@@ -1,0 +1,183 @@
+using Axon.Application.Interfaces;
+using Axon.Application.Invoicing.Commands;
+using Axon.Domain.Entities.Inventory;
+using Axon.Domain.Entities.Sales;
+using Axon.Domain.Entities.Services;
+using Axon.Domain.Exceptions;
+using Axon.Domain.Interfaces;
+using FluentValidation;
+using MediatR;
+using Microsoft.EntityFrameworkCore;
+
+namespace Axon.Application.Services.Orders.Commands;
+
+public record ServiceDeliverPayment(PaymentMethod Method, decimal Amount, decimal? AmountTendered);
+
+public record DeliverServiceOrderCommand(
+    Guid OrderId,
+    IReadOnlyList<ServiceDeliverPayment> Payments,
+    string? Note) : IRequest<DeliverServiceOrderResult>;
+
+public record DeliverServiceOrderResult(Guid OrderId, Guid SaleId, long? InvoiceNumber, decimal Total);
+
+public class DeliverServiceOrderCommandValidator : AbstractValidator<DeliverServiceOrderCommand>
+{
+    public DeliverServiceOrderCommandValidator()
+    {
+        RuleFor(x => x.OrderId).NotEmpty();
+        RuleFor(x => x.Payments).NotEmpty().WithMessage("Debe registrar al menos un pago.");
+    }
+}
+
+// Entrega la orden: genera una venta con el motor existente (misma factura/PDF),
+// descuenta el stock de los repuestos y vincula la venta a la orden. NO exige
+// una sesión de caja abierta (decisión de producto): usa la caja por defecto.
+//
+// Nota v1: la venta se arma con el total de cada línea como precio final (sin
+// desglosar el impuesto línea por línea), porque la orden guarda solo la tasa,
+// no el TaxType. Los totales cuadran exacto; el desglose de IVA por línea en la
+// factura de servicio queda para v2.
+public class DeliverServiceOrderCommandHandler : IRequestHandler<DeliverServiceOrderCommand, DeliverServiceOrderResult>
+{
+    private readonly IApplicationDbContext _dbContext;
+    private readonly IUnitOfWork _unitOfWork;
+    private readonly ICurrentUserContext _currentUser;
+    private readonly IMediator _mediator;
+
+    public DeliverServiceOrderCommandHandler(
+        IApplicationDbContext dbContext, IUnitOfWork unitOfWork, ICurrentUserContext currentUser, IMediator mediator)
+    {
+        _dbContext = dbContext;
+        _unitOfWork = unitOfWork;
+        _currentUser = currentUser;
+        _mediator = mediator;
+    }
+
+    public async Task<DeliverServiceOrderResult> Handle(DeliverServiceOrderCommand request, CancellationToken cancellationToken)
+    {
+        var order = await _dbContext.ServiceOrders
+            .Include(o => o.Items)
+            .FirstOrDefaultAsync(o => o.Id == request.OrderId, cancellationToken)
+            ?? throw new DomainException("Orden de servicio no encontrada.");
+
+        // Chequeo temprano para no construir la venta si la orden no se puede
+        // entregar (el dominio lo re-valida en order.Deliver).
+        if (order.Status is not (ServiceOrderStatus.Listo or ServiceOrderStatus.Rechazado))
+        {
+            throw new DomainException($"No se puede entregar una orden en estado '{order.Status}'.");
+        }
+
+        if (order.Items.Count == 0)
+        {
+            throw new DomainException("No se puede entregar una orden sin líneas para cobrar.");
+        }
+
+        var cashRegister = await _dbContext.CashRegisters
+            .Where(c => c.IsActive)
+            .OrderByDescending(c => c.IsDefault)
+            .FirstOrDefaultAsync(cancellationToken)
+            ?? throw new DomainException("No hay una caja configurada para registrar el cobro.");
+
+        var warehouse = await _dbContext.Warehouses.SingleOrDefaultAsync(w => w.IsDefault, cancellationToken)
+            ?? throw new DomainException("No hay una bodega por defecto configurada.");
+
+        var createdBy = _currentUser.UserId;
+
+        // Repuestos: validar producto y stock (agrupado por producto).
+        var partLines = order.Items.Where(i => i.ItemType == ServiceOrderItemType.Part).ToList();
+        var productIds = partLines.Select(i => i.ProductId!.Value).Distinct().ToList();
+
+        var products = await _dbContext.Products
+            .Where(p => productIds.Contains(p.Id) && p.IsActive)
+            .ToListAsync(cancellationToken);
+        var productsById = products.ToDictionary(p => p.Id);
+
+        foreach (var group in partLines.GroupBy(i => i.ProductId!.Value))
+        {
+            if (!productsById.TryGetValue(group.Key, out var product))
+            {
+                throw new DomainException("Un repuesto referencia un producto que ya no existe o está inactivo.");
+            }
+
+            var requested = group.Sum(i => i.Quantity);
+            if (product.Stock < requested)
+            {
+                throw new DomainException(
+                    $"Stock insuficiente para {product.Name}. Disponible: {product.Stock}, requerido: {requested}.");
+            }
+        }
+
+        var sale = Sale.Create(
+            cashRegister.Id,
+            createdBy,
+            customerId: null,
+            customerName: order.CustomerName,
+            notes: $"Orden de servicio {order.OrderNumber}");
+
+        // Una línea de venta por línea de orden, con el total de la línea como
+        // precio (cantidad 1) para que la venta cuadre exacto con la orden.
+        foreach (var line in order.Items)
+        {
+            var description = line.Quantity > 1 ? $"{line.Description} (x{line.Quantity})" : line.Description;
+            var productId = line.ItemType == ServiceOrderItemType.Part ? line.ProductId!.Value : Guid.Empty;
+            var sku = line.ItemType == ServiceOrderItemType.Part && productsById.TryGetValue(productId, out var p)
+                ? p.Sku
+                : "SERVICIO";
+
+            var saleItem = SaleItem.Create(
+                saleId: sale.Id,
+                productId: productId,
+                productName: description,
+                productSku: sku,
+                unitPrice: line.LineTotal,
+                quantity: 1);
+
+            sale.AddItem(saleItem);
+        }
+
+        var movements = new List<InventoryMovement>();
+        var alerts = new List<StockAlert>();
+
+        foreach (var group in partLines.GroupBy(i => i.ProductId!.Value))
+        {
+            var product = productsById[group.Key];
+            var quantity = group.Sum(i => i.Quantity);
+            var stockBefore = product.Stock;
+
+            product.AdjustStock(-quantity);
+
+            movements.Add(InventoryMovement.Create(
+                product.Id, warehouse.Id, InventoryMovementType.Sale, -quantity, stockBefore,
+                $"Entrega orden {order.OrderNumber}", createdBy));
+
+            if (product.Stock <= product.MinStock)
+            {
+                alerts.Add(StockAlert.Create(product.Id, warehouse.Id, product.Stock, product.MinStock));
+            }
+        }
+
+        foreach (var payment in request.Payments)
+        {
+            sale.AddPayment(SalePayment.Create(sale.Id, payment.Method, payment.Amount, payment.AmountTendered));
+        }
+
+        sale.EnsurePaymentsMatchTotal();
+
+        _dbContext.Sales.Add(sale);
+        _dbContext.InventoryMovements.AddRange(movements);
+        _dbContext.StockAlerts.AddRange(alerts);
+
+        order.Deliver(sale.Id, createdBy, request.Note);
+
+        await _unitOfWork.CommitAsync(cancellationToken);
+
+        long? invoiceNumber = null;
+        if (sale.Status == SaleStatus.Completed)
+        {
+            var issue = await _mediator.Send(new IssueInvoiceCommand(sale.Id), cancellationToken);
+            invoiceNumber = issue.Number;
+        }
+
+        return new DeliverServiceOrderResult(order.Id, sale.Id, invoiceNumber, sale.Total);
+    }
+}

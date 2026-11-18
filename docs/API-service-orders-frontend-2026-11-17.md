@@ -221,13 +221,23 @@ plantilla (§7) o de la ficha que trae la orden.
 ## 6. Entrega, informe y notificación
 
 ### 6.1 Entregar — `POST /api/service-orders/{id}/deliver`
-Solo desde `Listo` o `Rechazado`. Genera la venta con el motor actual
-(impuestos, pagos, factura) y descuenta stock de los repuestos.
+Permiso `services:deliver`. Solo desde `Listo` o `Rechazado`. Genera la venta y
+la factura con el motor actual y descuenta stock de los repuestos. **No** exige
+caja abierta ni `cashRegisterId` (usa la caja por defecto).
 ```jsonc
-{ "paymentMethod": "efectivo",
-  "payments": [ { "method": "efectivo", "amount": 148750 } ] }
-// data: orden en estado "Entregado" con saleId apuntando a la venta creada.
+{ "payments": [ { "method": "Cash", "amount": 148750, "amountTendered": 150000 } ],
+  "note": null }
 ```
+- `method`: `"Cash"` | `"Card"` | `"Transfer"` | `"Credit"`. La suma de los
+  pagos debe igualar el total de la orden (tolerancia 1 centavo); si no, 400.
+- Respuesta `data`:
+  ```jsonc
+  { "orderId": "uuid", "saleId": "uuid", "invoiceNumber": 1234, "total": 148750 }
+  ```
+  La orden queda en `Entregado` con `saleId` apuntando a la venta.
+- **v1:** la factura generada no desglosa el impuesto por línea (usa el precio
+  final de cada línea). Los totales cuadran exacto; el desglose de IVA en la
+  factura de servicio queda para v2.
 
 ### 6.2 Informe — `GET /api/service-orders/{id}/report`
 Devuelve el **PDF** del servicio (`application/pdf`): equipo, ficha ingreso vs

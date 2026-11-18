@@ -173,4 +173,18 @@ public class ServiceOrdersController : ControllerBase
 
         return Ok(ApiResponse<List<ServiceOrderHistoryDto>>.Ok(result));
     }
+
+    // Entrega y cobra: genera la venta y la factura, descuenta stock de repuestos.
+    [HttpPost("{id:guid}/deliver")]
+    [RequirePermission("services:deliver")]
+    public async Task<IActionResult> Deliver(Guid id, DeliverServiceOrderRequest request)
+    {
+        var payments = request.Payments
+            .Select(p => new ServiceDeliverPayment(p.Method, p.Amount, p.AmountTendered))
+            .ToList();
+
+        var result = await _mediator.Send(new DeliverServiceOrderCommand(id, payments, request.Note));
+
+        return Ok(ApiResponse<DeliverServiceOrderResult>.Ok(result, "Orden entregada"));
+    }
 }
