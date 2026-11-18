@@ -291,6 +291,13 @@ public class ServiceOrder
     public IReadOnlyList<ServiceOrderStatus> AllowedNextStatuses() =>
         AllowedTransitions.TryGetValue(Status, out var targets) ? targets : Array.Empty<ServiceOrderStatus>();
 
+    // Catálogo de transiciones para el endpoint /statuses, de modo que el
+    // frontend pinte los botones sin hardcodear la máquina de estados.
+    public static IReadOnlyDictionary<ServiceOrderStatus, IReadOnlyList<ServiceOrderStatus>> TransitionCatalog() =>
+        AllowedTransitions.ToDictionary(
+            kv => kv.Key,
+            kv => (IReadOnlyList<ServiceOrderStatus>)kv.Value);
+
     private void ApplyTransition(ServiceOrderStatus toStatus, Guid byUserId, string? note)
     {
         var from = Status;
