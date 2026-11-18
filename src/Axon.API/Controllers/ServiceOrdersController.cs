@@ -153,4 +153,24 @@ public class ServiceOrdersController : ControllerBase
 
         return Ok(ApiResponse<string>.Ok("ok", "Inspección registrada"));
     }
+
+    // Cambia de estado (menos la entrega, que es /deliver). Aprobar/rechazar
+    // exigen services:approve; el resto services:write (verificado en el handler).
+    [HttpPost("{id:guid}/transition")]
+    [RequirePermission("services:write")]
+    public async Task<IActionResult> Transition(Guid id, TransitionRequest request)
+    {
+        await _mediator.Send(new ChangeServiceOrderStatusCommand(id, request.ToStatus, request.Note));
+
+        return Ok(ApiResponse<string>.Ok("ok", "Estado actualizado"));
+    }
+
+    [HttpGet("{id:guid}/history")]
+    [RequirePermission("services:read")]
+    public async Task<IActionResult> GetHistory(Guid id)
+    {
+        var result = await _mediator.Send(new GetServiceOrderHistoryQuery(id));
+
+        return Ok(ApiResponse<List<ServiceOrderHistoryDto>>.Ok(result));
+    }
 }

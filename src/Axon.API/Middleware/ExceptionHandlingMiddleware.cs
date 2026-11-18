@@ -31,6 +31,12 @@ public class ExceptionHandlingMiddleware
             _logger.LogWarning(ex, "Tenant blocked exception handled by middleware.");
             await WriteErrorResponseAsync(context, StatusCodes.Status403Forbidden, ex.Message, code: ex.Code);
         }
+        catch (ForbiddenException ex)
+        {
+            _logger.LogWarning(ex, "Forbidden exception handled by middleware.");
+            await WriteErrorResponseAsync(
+                context, StatusCodes.Status403Forbidden, ex.Message, code: ApiResponse<object>.ForbiddenCode);
+        }
         catch (DomainException ex)
         {
             _logger.LogWarning(ex, "Domain exception handled by middleware.");
