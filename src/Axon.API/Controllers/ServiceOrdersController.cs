@@ -174,6 +174,24 @@ public class ServiceOrdersController : ControllerBase
         return Ok(ApiResponse<List<ServiceOrderHistoryDto>>.Ok(result));
     }
 
+    [HttpGet("{id:guid}/report")]
+    [RequirePermission("services:read")]
+    public async Task<IActionResult> GetReport(Guid id)
+    {
+        var pdf = await _mediator.Send(new GetServiceOrderReportQuery(id));
+
+        return File(pdf, "application/pdf", $"informe-{id}.pdf");
+    }
+
+    [HttpGet("{id:guid}/whatsapp-link")]
+    [RequirePermission("services:read")]
+    public async Task<IActionResult> GetWhatsappLink(Guid id)
+    {
+        var result = await _mediator.Send(new GetServiceOrderWhatsappLinkQuery(id));
+
+        return Ok(ApiResponse<ServiceOrderWhatsappLinkDto>.Ok(result));
+    }
+
     // Entrega y cobra: genera la venta y la factura, descuenta stock de repuestos.
     [HttpPost("{id:guid}/deliver")]
     [RequirePermission("services:deliver")]

@@ -1,4 +1,5 @@
 using Axon.Domain.Entities.Sales;
+using Axon.Domain.Entities.Services;
 using Axon.Domain.Interfaces;
 
 namespace Axon.Application.Tests.TestSupport;
@@ -7,8 +8,15 @@ public class FakeEmailService : IEmailService
 {
     public string? LastPasswordResetEmail { get; private set; }
     public string? LastPasswordResetLink { get; private set; }
+    public string? LastServiceOrderReadyEmail { get; private set; }
 
     public Task SendSaleReceiptAsync(string toEmail, string customerName, Sale sale, byte[] pdfBytes) => Task.CompletedTask;
+
+    public Task SendServiceOrderReadyAsync(string toEmail, string customerName, ServiceOrder order, byte[] reportPdf)
+    {
+        LastServiceOrderReadyEmail = toEmail;
+        return Task.CompletedTask;
+    }
 
     public Task SendPasswordResetEmailAsync(string toEmail, string fullName, string resetLink)
     {

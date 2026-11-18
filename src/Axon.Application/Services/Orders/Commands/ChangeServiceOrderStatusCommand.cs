@@ -26,13 +26,24 @@ public class ChangeServiceOrderStatusCommandHandler : IRequestHandler<ChangeServ
     private readonly IApplicationDbContext _dbContext;
     private readonly IUnitOfWork _unitOfWork;
     private readonly ICurrentUserContext _currentUser;
+    private readonly IPdfService _pdfService;
+    private readonly IEmailService _emailService;
+    private readonly ITenantConfigRepository _tenantConfigRepository;
 
     public ChangeServiceOrderStatusCommandHandler(
-        IApplicationDbContext dbContext, IUnitOfWork unitOfWork, ICurrentUserContext currentUser)
+        IApplicationDbContext dbContext,
+        IUnitOfWork unitOfWork,
+        ICurrentUserContext currentUser,
+        IPdfService pdfService,
+        IEmailService emailService,
+        ITenantConfigRepository tenantConfigRepository)
     {
         _dbContext = dbContext;
         _unitOfWork = unitOfWork;
         _currentUser = currentUser;
+        _pdfService = pdfService;
+        _emailService = emailService;
+        _tenantConfigRepository = tenantConfigRepository;
     }
 
     public async Task<Unit> Handle(ChangeServiceOrderStatusCommand request, CancellationToken cancellationToken)
@@ -45,15 +56,50 @@ public class ChangeServiceOrderStatusCommandHandler : IRequestHandler<ChangeServ
             throw new ForbiddenException("No tienes permiso para aprobar o rechazar la cotización.");
         }
 
-        // Items incluidos: la guarda de "Cotizado" exige al menos una línea.
+        // Items y ficha incluidos: la guarda de "Cotizado" exige al menos una
+        // línea, y al pasar a "Listo" se arma el informe para el correo.
         var order = await _dbContext.ServiceOrders
             .Include(o => o.Items)
+            .Include(o => o.InspectionPoints)
             .FirstOrDefaultAsync(o => o.Id == request.OrderId, cancellationToken)
             ?? throw new DomainException("Orden de servicio no encontrada.");
 
         order.ChangeStatus(request.ToStatus, _currentUser.UserId, request.Note);
         await _unitOfWork.CommitAsync(cancellationToken);
 
+        // Al quedar lista, se avisa al cliente por correo con el informe adjunto
+        // (RF-32). Best-effort: un fallo de correo no debe tumbar la transición.
+        if (request.ToStatus == ServiceOrderStatus.Listo && !string.IsNullOrWhiteSpace(order.CustomerEmail))
+        {
+            await NotifyReadyAsync(order, cancellationToken);
+        }
+
         return Unit.Value;
+    }
+
+    private async Task NotifyReadyAsync(ServiceOrder order, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var config = await _tenantConfigRepository.GetAsync();
+            if (config is null)
+            {
+                return;
+            }
+
+            var technicianName = order.AssignedUserId is null
+                ? string.Empty
+                : await _dbContext.Users
+                    .Where(u => u.Id == order.AssignedUserId.Value)
+                    .Select(u => u.FullName)
+                    .FirstOrDefaultAsync(cancellationToken) ?? string.Empty;
+
+            var report = _pdfService.GenerateServiceOrderReport(order, config, technicianName);
+            await _emailService.SendServiceOrderReadyAsync(order.CustomerEmail!, order.CustomerName, order, report);
+        }
+        catch
+        {
+            // El envío es best-effort; el estado ya cambió y se persistió.
+        }
     }
 }

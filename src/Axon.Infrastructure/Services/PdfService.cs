@@ -1,6 +1,7 @@
 using System.Reflection;
 using Axon.Domain.Entities;
 using Axon.Domain.Entities.Sales;
+using Axon.Domain.Entities.Services;
 using Axon.Domain.Interfaces;
 using QuestPDF.Drawing;
 using QuestPDF.Fluent;
@@ -434,4 +435,154 @@ public class PdfService : IPdfService
             */
         });
     }
+
+    // Informe de servicio (A4): distinto del recibo de venta. Muestra la ficha
+    // de inspección ingreso vs entrega y solo las líneas marcadas para mostrar.
+    public byte[] GenerateServiceOrderReport(ServiceOrder order, TenantConfig config, string technicianName)
+    {
+        var document = Document.Create(container =>
+        {
+            container.Page(page =>
+            {
+                page.Size(PageSizes.A4);
+                page.Margin(15, Unit.Millimetre);
+                page.DefaultTextStyle(x => x.FontFamily(FontFamilyName).FontSize(9).FontColor("#222222"));
+
+                page.Header().Column(col =>
+                {
+                    col.Item().Text(config.BusinessName.ToUpperInvariant()).FontSize(15).Bold();
+                    if (!string.IsNullOrWhiteSpace(config.Nit))
+                    {
+                        col.Item().Text($"NIT: {config.Nit}").FontSize(8);
+                    }
+
+                    col.Item().PaddingTop(4).Text("INFORME DE SERVICIO TÉCNICO").FontSize(12).Bold();
+                    col.Item().Text($"Orden: {order.OrderNumber}").FontSize(10);
+                    col.Item().Text($"Recibido: {ToColombiaTime(order.ReceivedAt):yyyy-MM-dd HH:mm}").FontSize(8);
+                    if (order.DeliveredAt.HasValue)
+                    {
+                        col.Item().Text($"Entregado: {ToColombiaTime(order.DeliveredAt.Value):yyyy-MM-dd HH:mm}").FontSize(8);
+                    }
+                });
+
+                page.Content().PaddingVertical(6).Column(col =>
+                {
+                    col.Spacing(6);
+
+                    col.Item().Column(c =>
+                    {
+                        c.Item().Text("Cliente").Bold();
+                        c.Item().Text(order.CustomerName);
+                        if (!string.IsNullOrWhiteSpace(technicianName))
+                        {
+                            c.Item().PaddingTop(2).Text($"Técnico: {technicianName}").FontSize(8);
+                        }
+                    });
+
+                    var equipmentParts = new[] { order.EquipmentType, order.EquipmentBrand, order.EquipmentModel }
+                        .Where(p => !string.IsNullOrWhiteSpace(p));
+                    var equipmentLabel = string.Join(" ", equipmentParts);
+                    if (!string.IsNullOrWhiteSpace(equipmentLabel) || !string.IsNullOrWhiteSpace(order.EquipmentSerial))
+                    {
+                        col.Item().Column(c =>
+                        {
+                            c.Item().Text("Equipo").Bold();
+                            if (!string.IsNullOrWhiteSpace(equipmentLabel))
+                            {
+                                c.Item().Text(equipmentLabel);
+                            }
+
+                            if (!string.IsNullOrWhiteSpace(order.EquipmentSerial))
+                            {
+                                c.Item().Text($"Serie: {order.EquipmentSerial}").FontSize(8);
+                            }
+                        });
+                    }
+
+                    col.Item().Column(c =>
+                    {
+                        c.Item().Text("Problema reportado").Bold();
+                        c.Item().Text(order.ReportedProblem);
+                        if (!string.IsNullOrWhiteSpace(order.Diagnosis))
+                        {
+                            c.Item().PaddingTop(2).Text("Diagnóstico").Bold();
+                            c.Item().Text(order.Diagnosis!);
+                        }
+                    });
+
+                    if (order.InspectionPoints.Count > 0)
+                    {
+                        col.Item().Column(c =>
+                        {
+                            c.Item().Text("Ficha de inspección").Bold();
+                            c.Item().Table(table =>
+                            {
+                                table.ColumnsDefinition(cd =>
+                                {
+                                    cd.RelativeColumn(3);
+                                    cd.RelativeColumn(2);
+                                    cd.RelativeColumn(2);
+                                });
+
+                                table.Header(h =>
+                                {
+                                    h.Cell().Text("Prueba").Bold().FontSize(8);
+                                    h.Cell().Text("Ingreso").Bold().FontSize(8);
+                                    h.Cell().Text("Entrega").Bold().FontSize(8);
+                                });
+
+                                foreach (var point in order.InspectionPoints.OrderBy(p => p.SortOrder))
+                                {
+                                    table.Cell().Text(point.Label).FontSize(8);
+                                    table.Cell().Text(FormatInspection(point.IngresoResult.ToString(), point.IngresoObservation)).FontSize(8);
+                                    table.Cell().Text(FormatInspection(point.EntregaResult.ToString(), point.EntregaObservation)).FontSize(8);
+                                }
+                            });
+                        });
+                    }
+
+                    var visibleItems = order.Items.Where(i => i.ShowOnReport).ToList();
+                    if (visibleItems.Count > 0)
+                    {
+                        col.Item().Column(c =>
+                        {
+                            c.Item().Text("Trabajos y repuestos").Bold();
+                            c.Item().Table(table =>
+                            {
+                                table.ColumnsDefinition(cd =>
+                                {
+                                    cd.RelativeColumn(5);
+                                    cd.RelativeColumn(1);
+                                    cd.RelativeColumn(2);
+                                });
+
+                                table.Header(h =>
+                                {
+                                    h.Cell().Text("Descripción").Bold().FontSize(8);
+                                    h.Cell().AlignRight().Text("Cant").Bold().FontSize(8);
+                                    h.Cell().AlignRight().Text("Total").Bold().FontSize(8);
+                                });
+
+                                foreach (var item in visibleItems)
+                                {
+                                    table.Cell().Text(item.Description).FontSize(8);
+                                    table.Cell().AlignRight().Text(item.Quantity.ToString()).FontSize(8);
+                                    table.Cell().AlignRight().Text(item.LineTotal.ToString("N0")).FontSize(8);
+                                }
+                            });
+                        });
+
+                        col.Item().AlignRight().Text($"Total: ${order.Total.ToString("N0")}").Bold().FontSize(11);
+                    }
+                });
+
+                page.Footer().AlignCenter().Text("AXON COMPANY — www.axoncompanys.com.co").FontSize(7).FontColor(Colors.Grey.Darken2);
+            });
+        });
+
+        return document.GeneratePdf();
+    }
+
+    private static string FormatInspection(string result, string? observation) =>
+        string.IsNullOrWhiteSpace(observation) ? result : $"{result} ({observation})";
 }

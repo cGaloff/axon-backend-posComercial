@@ -32,7 +32,9 @@ public class ServiceOrderTransitionHandlerTests
         Infrastructure.Persistence.TenantDbContext ctx, params string[] permissions)
     {
         var user = new FakeCurrentUserContext { Permissions = permissions };
-        return new ChangeServiceOrderStatusCommandHandler(ctx, new FakeUnitOfWork(ctx), user);
+        return new ChangeServiceOrderStatusCommandHandler(
+            ctx, new FakeUnitOfWork(ctx), user,
+            new FakePdfService(), new FakeEmailService(), new FakeTenantConfigRepository());
     }
 
     [Fact]
