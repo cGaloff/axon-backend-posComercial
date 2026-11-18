@@ -215,6 +215,12 @@ Editar (`PUT .../items/{itemId}`): mismo body sin `itemType`/`productId`
 descripción son libres (RF-17). `showOnReport=false` oculta la línea del informe.
 Tras agregar/editar/quitar, el total se recalcula y vuelve en la orden.
 
+**Marca del repuesto (RF-18):** los productos ya se pueden filtrar por el
+atributo `marca` en `GET /api/inventory/products`. Para sugerir marcas ya
+registradas (y evitar duplicados) al cargar un producto, usar
+`GET /api/inventory/products/attribute-values?key=marca` → lista de marcas en
+MAYÚSCULAS sin repetir.
+
 ### 5.5 Ficha de inspección — `POST .../inspection`
 ```jsonc
 { "phase": "ingreso",            // "ingreso" | "entrega"

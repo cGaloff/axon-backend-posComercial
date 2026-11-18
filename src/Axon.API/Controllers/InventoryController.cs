@@ -28,6 +28,17 @@ public class InventoryController : ControllerBase
         _mediator = mediator;
     }
 
+    // Valores ya registrados de un atributo (ej. marca) para sugerirlos en el
+    // formulario y evitar duplicados.
+    [HttpGet("products/attribute-values")]
+    [RequirePermission("inventory:read")]
+    public async Task<IActionResult> GetAttributeValues([FromQuery] string key)
+    {
+        var result = await _mediator.Send(new GetProductAttributeValuesQuery(key));
+
+        return Ok(ApiResponse<List<string>>.Ok(result));
+    }
+
     [HttpGet("products")]
     [RequirePermission("inventory:read")]
     public async Task<IActionResult> GetProducts(
