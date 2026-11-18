@@ -1,6 +1,7 @@
 using Axon.Application.Common.Models;
 using Axon.Application.Interfaces;
 using Axon.Application.Reports;
+using Axon.Domain.Entities.Services;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
@@ -47,6 +48,16 @@ public class GetServiceOrdersQueryHandler
         {
             var toDate = ColombiaTime.ToUtc(request.To.Value.Date.AddDays(1).AddTicks(-1));
             query = query.Where(o => o.ReceivedAt <= toDate);
+        }
+
+        if (request.Overdue)
+        {
+            var now = DateTime.UtcNow;
+            query = query.Where(o => o.PromisedAt != null
+                && o.PromisedAt < now
+                && o.Status != ServiceOrderStatus.Entregado
+                && o.Status != ServiceOrderStatus.Cerrado
+                && o.Status != ServiceOrderStatus.Cancelado);
         }
 
         if (!string.IsNullOrWhiteSpace(request.Q))

@@ -110,6 +110,7 @@ Al pasar a **Listo** se dispara la notificación al cliente (§6.3).
 | Método | Ruta | Permiso | Qué hace |
 |---|---|---|---|
 | GET | `/api/service-orders` | services:read | Lista con filtros (§5.1) |
+| GET | `/api/service-orders/summary` | services:read | Conteos por estado + vencidas (tablero) |
 | POST | `/api/service-orders` | services:write | Crea la orden (§5.2) |
 | GET | `/api/service-orders/{id}` | services:read | Detalle completo (§5.3) |
 | PATCH | `/api/service-orders/{id}` | services:write | Edita cabecera (solo antes de entregar) |
@@ -130,7 +131,17 @@ Al pasar a **Listo** se dispara la notificación al cliente (§6.3).
 ### 5.1 Lista — `GET /api/service-orders`
 Query params (todos opcionales): `status`, `assignedUserId`, `customerId`,
 `from` (ISO), `to` (ISO), `q` (texto: número de orden, cliente, equipo),
+`overdue` (true = solo vencidas: `promisedAt` pasado y sin entregar),
 `page` (default 1), `pageSize` (default 20).
+
+**Tablero** — `GET /api/service-orders/summary`:
+```jsonc
+"data": {
+  "byStatus": [ { "status": "Recibido", "count": 3 }, { "status": "EnReparacion", "count": 5 } /* todos los estados, 0 incluido */ ],
+  "overdue": 2,     // vencidas y sin entregar
+  "openTotal": 11   // órdenes abiertas (no Entregado/Cerrado/Cancelado)
+}
+```
 ```jsonc
 "data": {
   "items": [ {

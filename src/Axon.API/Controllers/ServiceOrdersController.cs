@@ -33,6 +33,7 @@ public class ServiceOrdersController : ControllerBase
         [FromQuery] DateTime? from,
         [FromQuery] DateTime? to,
         [FromQuery] string? q,
+        [FromQuery] bool overdue = false,
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 20)
     {
@@ -43,9 +44,18 @@ public class ServiceOrdersController : ControllerBase
         }
 
         var result = await _mediator.Send(new GetServiceOrdersQuery(
-            parsedStatus, assignedUserId, customerId, from, to, q, page, pageSize));
+            parsedStatus, assignedUserId, customerId, from, to, q, overdue, page, pageSize));
 
         return Ok(ApiResponse<PagedResult<ServiceOrderListItemDto>>.Ok(result));
+    }
+
+    [HttpGet("summary")]
+    [RequirePermission("services:read")]
+    public async Task<IActionResult> GetSummary()
+    {
+        var result = await _mediator.Send(new GetServiceOrdersSummaryQuery());
+
+        return Ok(ApiResponse<ServiceOrdersSummaryDto>.Ok(result));
     }
 
     [HttpGet("statuses")]

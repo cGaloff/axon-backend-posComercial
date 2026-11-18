@@ -11,5 +11,6 @@ public record GetServiceOrdersQuery(
     DateTime? From = null,
     DateTime? To = null,
     string? Q = null,
+    bool Overdue = false,
     int Page = 1,
     int PageSize = 20) : IRequest<PagedResult<ServiceOrderListItemDto>>;
