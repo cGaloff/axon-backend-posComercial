@@ -127,11 +127,11 @@ Query params (todos opcionales): `status`, `assignedUserId`, `customerId`,
 "data": {
   "items": [ {
     "id": "uuid", "orderNumber": "OS-000123", "status": "EnReparacion",
-    "customerName": "Juan Pérez", "equipmentLabel": "Celular Samsung A54",
+    "customerName": "Juan Pérez", "equipmentLabel": "celular SAMSUNG A54",
     "assignedUserName": "Técnico 1", "total": 148750,
     "receivedAt": "2026-11-17T10:00:00Z", "promisedAt": "2026-11-20T00:00:00Z"
   } ],
-  "page": 1, "pageSize": 20, "totalItems": 37, "totalPages": 2
+  "totalCount": 37, "page": 1, "pageSize": 20, "totalPages": 2
 }
 ```
 
