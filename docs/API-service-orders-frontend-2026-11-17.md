@@ -243,9 +243,8 @@ caja abierta ni `cashRegisterId` (usa la caja por defecto).
   { "orderId": "uuid", "saleId": "uuid", "invoiceNumber": 1234, "total": 148750 }
   ```
   La orden queda en `Entregado` con `saleId` apuntando a la venta.
-- **v1:** la factura generada no desglosa el impuesto por línea (usa el precio
-  final de cada línea). Los totales cuadran exacto; el desglose de IVA en la
-  factura de servicio queda para v2.
+- La factura **discrimina el IVA**: la tasa de cada línea se registra como IVA
+  del negocio y se desglosa (base + IVA) en la factura, igual que una venta.
 
 ### 6.2 Informe — `GET /api/service-orders/{id}/report`
 Devuelve el **PDF** del servicio (`application/pdf`): equipo, ficha ingreso vs

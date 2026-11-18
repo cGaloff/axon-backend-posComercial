@@ -1,9 +1,11 @@
+using Microsoft.EntityFrameworkCore;
 using Axon.Application.Invoicing.Commands;
 using Axon.Application.Services.Orders.Commands;
 using Axon.Application.Tests.TestSupport;
 using Axon.Domain.Entities.Inventory;
 using Axon.Domain.Entities.Sales;
 using Axon.Domain.Entities.Services;
+using Axon.Domain.Entities.Taxes;
 using Axon.Domain.Exceptions;
 using MediatR;
 using CashRegisterEntity = Axon.Domain.Entities.CashRegister.CashRegister;
@@ -136,6 +138,43 @@ public class DeliverServiceOrderHandlerTests
         var savedProduct = await read.Products.FindAsync(productId);
         Assert.Equal(3, savedProduct!.Stock); // 5 - 2
         Assert.Single(read.InventoryMovements);
+    }
+
+    [Fact]
+    public async Task Deliver_ConIva_DiscriminaElImpuestoEnLaVenta()
+    {
+        using var db = new SqliteTestDatabase();
+        await SeedInfraAsync(db);
+        await using (var ctx = db.NewContext())
+        {
+            ctx.TaxTypes.Add(TaxType.Create(TaxCode.Iva, "IVA", "IVA 19%"));
+            await ctx.SaveChangesAsync();
+        }
+
+        Guid orderId;
+        await using (var ctx = db.NewContext())
+        {
+            var order = ServiceOrder.Create(9, Guid.NewGuid(), "falla", "Juan");
+            // Mano de obra: base 100.000 + IVA 19% => total de línea 119.000.
+            HastaListo(order, ServiceOrderItem.Create(order.Id, ServiceOrderItemType.Labor, null, "Mano de obra", 1, 100000, taxRate: 19));
+            ctx.ServiceOrders.Add(order);
+            await ctx.SaveChangesAsync();
+            orderId = order.Id;
+        }
+
+        await using (var ctx = db.NewContext())
+        {
+            await Handler(ctx).Handle(new DeliverServiceOrderCommand(
+                orderId, new[] { new ServiceDeliverPayment(PaymentMethod.Cash, 119000, null) }, null),
+                CancellationToken.None);
+        }
+
+        await using var read = db.NewContext();
+        var sale = read.Sales.Include(s => s.Items).ThenInclude(i => i.Taxes).Single();
+        Assert.Equal(119000m, sale.Total);
+        var tax = sale.Items.Single().Taxes.Single();
+        Assert.Equal(19m, tax.Percentage);
+        Assert.Equal(19000m, tax.Amount); // IVA sobre base 100.000
     }
 
     [Fact]

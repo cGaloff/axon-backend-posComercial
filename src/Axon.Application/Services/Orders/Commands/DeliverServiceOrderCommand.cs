@@ -3,6 +3,7 @@ using Axon.Application.Invoicing.Commands;
 using Axon.Domain.Entities.Inventory;
 using Axon.Domain.Entities.Sales;
 using Axon.Domain.Entities.Services;
+using Axon.Domain.Entities.Taxes;
 using Axon.Domain.Exceptions;
 using Axon.Domain.Interfaces;
 using FluentValidation;
@@ -32,11 +33,7 @@ public class DeliverServiceOrderCommandValidator : AbstractValidator<DeliverServ
 // Entrega la orden: genera una venta con el motor existente (misma factura/PDF),
 // descuenta el stock de los repuestos y vincula la venta a la orden. NO exige
 // una sesión de caja abierta (decisión de producto): usa la caja por defecto.
-//
-// Nota v1: la venta se arma con el total de cada línea como precio final (sin
-// desglosar el impuesto línea por línea), porque la orden guarda solo la tasa,
-// no el TaxType. Los totales cuadran exacto; el desglose de IVA por línea en la
-// factura de servicio queda para v2.
+// La tasa de cada línea se discrimina como IVA en la factura (ver abajo).
 public class DeliverServiceOrderCommandHandler : IRequestHandler<DeliverServiceOrderCommand, DeliverServiceOrderResult>
 {
     private readonly IApplicationDbContext _dbContext;
@@ -107,6 +104,12 @@ public class DeliverServiceOrderCommandHandler : IRequestHandler<DeliverServiceO
             }
         }
 
+        // IVA del tenant: la tasa de cada línea se discrimina en la factura como
+        // IVA (el caso de los talleres). Si no hay IVA activo o la línea no lleva
+        // impuesto, la línea va sin desglose.
+        var ivaTax = await _dbContext.TaxTypes
+            .FirstOrDefaultAsync(t => t.Code == TaxCode.Iva && t.IsActive, cancellationToken);
+
         var sale = Sale.Create(
             cashRegister.Id,
             createdBy,
@@ -115,7 +118,8 @@ public class DeliverServiceOrderCommandHandler : IRequestHandler<DeliverServiceO
             notes: $"Orden de servicio {order.OrderNumber}");
 
         // Una línea de venta por línea de orden, con el total de la línea como
-        // precio (cantidad 1) para que la venta cuadre exacto con la orden.
+        // precio (cantidad 1) para que la venta cuadre exacto con la orden. El
+        // precio es IVA incluido: SaleItem desquita la base con la tasa aplicada.
         foreach (var line in order.Items)
         {
             var description = line.Quantity > 1 ? $"{line.Description} (x{line.Quantity})" : line.Description;
@@ -124,13 +128,18 @@ public class DeliverServiceOrderCommandHandler : IRequestHandler<DeliverServiceO
                 ? p.Sku
                 : "SERVICIO";
 
+            var appliedTaxes = line.TaxRate > 0 && ivaTax is not null
+                ? new[] { (ivaTax.Id, ivaTax.Name, line.TaxRate) }
+                : Enumerable.Empty<(Guid, string, decimal)>();
+
             var saleItem = SaleItem.Create(
                 saleId: sale.Id,
                 productId: productId,
                 productName: description,
                 productSku: sku,
                 unitPrice: line.LineTotal,
-                quantity: 1);
+                quantity: 1,
+                appliedTaxes: appliedTaxes);
 
             sale.AddItem(saleItem);
         }
