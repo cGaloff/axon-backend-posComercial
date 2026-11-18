@@ -91,4 +91,66 @@ public class ServiceOrdersController : ControllerBase
 
         return Ok(ApiResponse<Guid>.Ok(id, "Orden creada"));
     }
+
+    [HttpPost("{id:guid}/diagnosis")]
+    [RequirePermission("services:write")]
+    public async Task<IActionResult> SetDiagnosis(Guid id, SetDiagnosisRequest request)
+    {
+        await _mediator.Send(new SetServiceOrderDiagnosisCommand(id, request.Diagnosis));
+
+        return Ok(ApiResponse<string>.Ok("ok", "Diagnóstico registrado"));
+    }
+
+    [HttpPost("{id:guid}/assign")]
+    [RequirePermission("services:write")]
+    public async Task<IActionResult> AssignTechnician(Guid id, AssignTechnicianRequest request)
+    {
+        await _mediator.Send(new AssignServiceOrderTechnicianCommand(id, request.AssignedUserId));
+
+        return Ok(ApiResponse<string>.Ok("ok", "Técnico asignado"));
+    }
+
+    [HttpPost("{id:guid}/items")]
+    [RequirePermission("services:write")]
+    public async Task<IActionResult> AddItem(Guid id, AddServiceOrderItemRequest request)
+    {
+        var itemId = await _mediator.Send(new AddServiceOrderItemCommand(
+            id, request.ItemType, request.ProductId, request.Description,
+            request.Quantity, request.UnitPrice, request.TaxRate, request.ShowOnReport));
+
+        return Ok(ApiResponse<Guid>.Ok(itemId, "Línea agregada"));
+    }
+
+    [HttpPut("{id:guid}/items/{itemId:guid}")]
+    [RequirePermission("services:write")]
+    public async Task<IActionResult> UpdateItem(Guid id, Guid itemId, UpdateServiceOrderItemRequest request)
+    {
+        await _mediator.Send(new UpdateServiceOrderItemCommand(
+            id, itemId, request.Description, request.Quantity,
+            request.UnitPrice, request.TaxRate, request.ShowOnReport));
+
+        return Ok(ApiResponse<string>.Ok("ok", "Línea actualizada"));
+    }
+
+    [HttpDelete("{id:guid}/items/{itemId:guid}")]
+    [RequirePermission("services:write")]
+    public async Task<IActionResult> RemoveItem(Guid id, Guid itemId)
+    {
+        await _mediator.Send(new RemoveServiceOrderItemCommand(id, itemId));
+
+        return Ok(ApiResponse<string>.Ok("ok", "Línea eliminada"));
+    }
+
+    [HttpPost("{id:guid}/inspection")]
+    [RequirePermission("services:write")]
+    public async Task<IActionResult> RecordInspection(Guid id, RecordInspectionRequest request)
+    {
+        var points = request.Points
+            .Select(p => new InspectionPointInput(p.Key, p.Result, p.Observation))
+            .ToList();
+
+        await _mediator.Send(new RecordServiceOrderInspectionCommand(id, request.Phase, points));
+
+        return Ok(ApiResponse<string>.Ok("ok", "Inspección registrada"));
+    }
 }

@@ -1,0 +1,27 @@
+using Axon.Domain.Entities.Services;
+
+namespace Axon.API.DTOs.Services;
+
+public record SetDiagnosisRequest(string Diagnosis);
+
+public record AssignTechnicianRequest(Guid AssignedUserId);
+
+public record AddServiceOrderItemRequest(
+    ServiceOrderItemType ItemType,
+    Guid? ProductId,
+    string Description,
+    int Quantity,
+    decimal UnitPrice,
+    decimal TaxRate,
+    bool ShowOnReport = true);
+
+public record UpdateServiceOrderItemRequest(
+    string Description,
+    int Quantity,
+    decimal UnitPrice,
+    decimal TaxRate,
+    bool ShowOnReport);
+
+public record InspectionPointRequest(string Key, InspectionResult Result, string? Observation);
+
+public record RecordInspectionRequest(string Phase, List<InspectionPointRequest> Points);
