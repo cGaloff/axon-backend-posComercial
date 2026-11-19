@@ -55,6 +55,7 @@ public class ServiceOrderConfiguration : IEntityTypeConfiguration<ServiceOrder>
         builder.Navigation(o => o.Items).UsePropertyAccessMode(PropertyAccessMode.Field);
         builder.Navigation(o => o.InspectionPoints).UsePropertyAccessMode(PropertyAccessMode.Field);
         builder.Navigation(o => o.History).UsePropertyAccessMode(PropertyAccessMode.Field);
+        builder.Navigation(o => o.Payments).UsePropertyAccessMode(PropertyAccessMode.Field);
 
         builder.HasMany(o => o.Items)
             .WithOne()
@@ -69,6 +70,11 @@ public class ServiceOrderConfiguration : IEntityTypeConfiguration<ServiceOrder>
         builder.HasMany(o => o.History)
             .WithOne()
             .HasForeignKey(h => h.ServiceOrderId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.HasMany(o => o.Payments)
+            .WithOne()
+            .HasForeignKey(p => p.ServiceOrderId)
             .OnDelete(DeleteBehavior.Cascade);
     }
 }

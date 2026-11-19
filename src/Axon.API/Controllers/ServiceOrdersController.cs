@@ -238,6 +238,16 @@ public class ServiceOrdersController : ControllerBase
         return Ok(ApiResponse<ServiceOrderWhatsappLinkDto>.Ok(result));
     }
 
+    // Registra un abono/anticipo sobre la orden (cobra, no entrega todavía).
+    [HttpPost("{id:guid}/payments")]
+    [RequirePermission("services:deliver")]
+    public async Task<IActionResult> RegisterPayment(Guid id, RegisterServiceOrderPaymentRequest request)
+    {
+        await _mediator.Send(new RegisterServiceOrderPaymentCommand(id, request.Method, request.Amount, request.Note));
+
+        return Ok(ApiResponse<string>.Ok("ok", "Abono registrado"));
+    }
+
     // Entrega y cobra: genera la venta y la factura, descuenta stock de repuestos.
     [HttpPost("{id:guid}/deliver")]
     [RequirePermission("services:deliver")]

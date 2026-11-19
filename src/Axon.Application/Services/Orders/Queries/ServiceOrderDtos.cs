@@ -47,6 +47,13 @@ public record ServiceOrderHistoryDto(
     string? Note,
     DateTime CreatedAt);
 
+public record ServiceOrderPaymentDto(
+    Guid Id,
+    string Method,
+    decimal Amount,
+    string? Note,
+    DateTime CreatedAt);
+
 public record ServiceOrderDetailDto(
     Guid Id,
     string OrderNumber,
@@ -65,6 +72,9 @@ public record ServiceOrderDetailDto(
     decimal Subtotal,
     decimal TaxTotal,
     decimal Total,
+    decimal TotalPaid,
+    decimal BalanceDue,
+    IReadOnlyList<ServiceOrderPaymentDto> Payments,
     IReadOnlyList<ServiceOrderInspectionDto> Inspection,
     Guid? SaleId,
     string? RejectionReason,

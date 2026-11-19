@@ -124,6 +124,7 @@ Al pasar a **Listo** se dispara la notificación al cliente (§6.3).
 | POST | `/api/service-orders/{id}/inspection` | services:write | Registra ficha (§5.5) |
 | POST | `/api/service-orders/{id}/inspection-points` | services:write | Agrega un punto a mano: `{ "label": "..." }` → devuelve la `key` generada |
 | POST | `/api/service-orders/{id}/transition` | según §3 | Cambia de estado |
+| POST | `/api/service-orders/{id}/payments` | services:deliver | Abono/anticipo: `{ "method": "Cash", "amount": 15000, "note": null }` |
 | POST | `/api/service-orders/{id}/deliver` | services:deliver | Entrega → venta (§6) |
 | GET | `/api/service-orders/{id}/history` | services:read | Historial de estados |
 | GET | `/api/service-orders/{id}/report` | services:read | Informe PDF (§6.2) |
@@ -203,6 +204,8 @@ Query params (todos opcionales): `status`, `assignedUserId`, `customerId`,
     "showOnReport": true
   } ],
   "subtotal": 125000, "taxTotal": 23750, "total": 148750,
+  "totalPaid": 15000, "balanceDue": 133750,
+  "payments": [ { "id": "uuid", "method": "Cash", "amount": 15000, "note": "Anticipo", "createdAt": "..." } ],
   "inspection": [ {
     "key": "pantalla", "label": "Pantalla/Táctil",
     "ingresoResult": "ConFalla", "ingresoObservation": "Manchas",
@@ -257,8 +260,11 @@ caja abierta ni `cashRegisterId` (usa la caja por defecto).
 { "payments": [ { "method": "Cash", "amount": 148750, "amountTendered": 150000 } ],
   "note": null }
 ```
-- `method`: `"Cash"` | `"Card"` | `"Transfer"` | `"Credit"`. La suma de los
-  pagos debe igualar el total de la orden (tolerancia 1 centavo); si no, 400.
+- `method`: `"Cash"` | `"Card"` | `"Transfer"` | `"Credit"`. Los `payments` de
+  este request son el **saldo** a cobrar al entregar: los abonos ya registrados
+  (§payments) se suman solos. La suma (abonos + estos pagos) debe igualar el
+  total (tolerancia 1 centavo); si no, 400. Si el abono ya cubre el total,
+  `payments` puede ir vacío.
 - Respuesta `data`:
   ```jsonc
   { "orderId": "uuid", "saleId": "uuid", "invoiceNumber": 1234, "total": 148750 }

@@ -108,6 +108,18 @@ CREATE TABLE IF NOT EXISTS {SCHEMA_NAME}.service_order_status_history (
 );
 CREATE INDEX IF NOT EXISTS idx_service_history_order ON {SCHEMA_NAME}.service_order_status_history (service_order_id);
 
+-- 6b. Abonos/anticipos sobre la orden (saldo a la entrega).
+CREATE TABLE IF NOT EXISTS {SCHEMA_NAME}.service_order_payments (
+    id UUID PRIMARY KEY,
+    service_order_id UUID NOT NULL REFERENCES {SCHEMA_NAME}.service_orders(id) ON DELETE CASCADE,
+    method VARCHAR(50) NOT NULL,
+    amount DECIMAL(12, 2) NOT NULL,
+    note VARCHAR(300),
+    created_by UUID NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_service_order_payments_order ON {SCHEMA_NAME}.service_order_payments (service_order_id);
+
 -- 7. Consecutivo de orden (OS-xxxxxx), atómico por tenant.
 ALTER TABLE {SCHEMA_NAME}.service_orders ADD COLUMN IF NOT EXISTS version INT NOT NULL DEFAULT 0;
 

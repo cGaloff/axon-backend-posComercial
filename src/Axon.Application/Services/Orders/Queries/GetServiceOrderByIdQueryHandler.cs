@@ -20,6 +20,7 @@ public class GetServiceOrderByIdQueryHandler : IRequestHandler<GetServiceOrderBy
             .AsNoTracking()
             .Include(o => o.Items)
             .Include(o => o.InspectionPoints)
+            .Include(o => o.Payments)
             .FirstOrDefaultAsync(o => o.Id == request.Id, cancellationToken)
             ?? throw new DomainException("Orden de servicio no encontrada.");
 
@@ -72,6 +73,12 @@ public class GetServiceOrderByIdQueryHandler : IRequestHandler<GetServiceOrderBy
             order.Subtotal,
             order.TaxTotal,
             order.Total,
+            order.TotalPaid,
+            order.BalanceDue,
+            order.Payments
+                .OrderBy(p => p.CreatedAt)
+                .Select(p => new ServiceOrderPaymentDto(p.Id, p.Method.ToString(), p.Amount, p.Note, p.CreatedAt))
+                .ToList(),
             inspection,
             order.SaleId,
             order.RejectionReason,

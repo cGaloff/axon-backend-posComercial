@@ -10,6 +10,7 @@ public class ServiceOrder
     private readonly List<ServiceOrderItem> _items = new();
     private readonly List<ServiceInspectionPoint> _inspectionPoints = new();
     private readonly List<ServiceOrderStatusHistory> _history = new();
+    private readonly List<ServiceOrderPayment> _payments = new();
 
     // Transiciones válidas desde cada estado. "Entregado" NO está aquí: se llega
     // por Deliver() (genera la venta), no por ChangeStatus().
@@ -85,6 +86,11 @@ public class ServiceOrder
     public IReadOnlyList<ServiceOrderItem> Items => _items;
     public IReadOnlyList<ServiceInspectionPoint> InspectionPoints => _inspectionPoints;
     public IReadOnlyList<ServiceOrderStatusHistory> History => _history;
+    public IReadOnlyList<ServiceOrderPayment> Payments => _payments;
+
+    // Abonos acumulados y saldo pendiente (puede ser negativo si se abonó de más).
+    public decimal TotalPaid => _payments.Sum(p => p.Amount);
+    public decimal BalanceDue => Total - TotalPaid;
 
     private ServiceOrder()
     {
@@ -221,6 +227,14 @@ public class ServiceOrder
         EnsureEditable();
         _items.Add(item);
         RecalculateTotals();
+        Touch();
+    }
+
+    // Registra un abono/anticipo sobre la orden (antes de la entrega).
+    public void RegisterPayment(ServiceOrderPayment payment)
+    {
+        EnsureEditable();
+        _payments.Add(payment);
         Touch();
     }
 

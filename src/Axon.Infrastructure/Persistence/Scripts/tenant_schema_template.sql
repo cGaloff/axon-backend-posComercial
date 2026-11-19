@@ -619,4 +619,15 @@ CREATE TABLE {SCHEMA_NAME}.service_order_status_history (
 );
 CREATE INDEX idx_service_history_order ON {SCHEMA_NAME}.service_order_status_history (service_order_id);
 
+CREATE TABLE {SCHEMA_NAME}.service_order_payments (
+    id UUID PRIMARY KEY,
+    service_order_id UUID NOT NULL REFERENCES {SCHEMA_NAME}.service_orders(id) ON DELETE CASCADE,
+    method VARCHAR(50) NOT NULL,
+    amount DECIMAL(12, 2) NOT NULL,
+    note VARCHAR(300),
+    created_by UUID NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX idx_service_order_payments_order ON {SCHEMA_NAME}.service_order_payments (service_order_id);
+
 CREATE SEQUENCE {SCHEMA_NAME}.service_order_number_seq START 1;

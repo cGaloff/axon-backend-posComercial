@@ -161,5 +161,6 @@ public class TenantDbContext : DbContext, IApplicationDbContext
         modelBuilder.ApplyConfiguration(new ServiceOrderItemConfiguration());
         modelBuilder.ApplyConfiguration(new ServiceInspectionPointConfiguration());
         modelBuilder.ApplyConfiguration(new ServiceOrderStatusHistoryConfiguration());
+        modelBuilder.ApplyConfiguration(new ServiceOrderPaymentConfiguration());
     }
 }

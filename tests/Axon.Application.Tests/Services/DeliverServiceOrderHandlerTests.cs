@@ -62,6 +62,83 @@ public class DeliverServiceOrderHandlerTests
         new(ctx, new FakeUnitOfWork(ctx), new FakeCurrentUserContext(), new StubInvoiceMediator());
 
     [Fact]
+    public async Task Abono_ActualizaSaldo_YEntregaCobraElSaldo()
+    {
+        using var db = new SqliteTestDatabase();
+        await SeedInfraAsync(db);
+
+        Guid orderId;
+        await using (var ctx = db.NewContext())
+        {
+            var order = ServiceOrder.Create(7, Guid.NewGuid(), "falla", "Juan");
+            HastaListo(order, ServiceOrderItem.Create(order.Id, ServiceOrderItemType.Labor, null, "Mano de obra", 1, 40000));
+            ctx.ServiceOrders.Add(order);
+            await ctx.SaveChangesAsync();
+            orderId = order.Id;
+        }
+
+        // Abono de 15.000.
+        await using (var ctx = db.NewContext())
+        {
+            var handler = new RegisterServiceOrderPaymentCommandHandler(ctx, new FakeUnitOfWork(ctx), new FakeCurrentUserContext());
+            await handler.Handle(new RegisterServiceOrderPaymentCommand(orderId, PaymentMethod.Cash, 15000, "Anticipo"), CancellationToken.None);
+        }
+
+        await using (var ctx = db.NewContext())
+        {
+            var withPayments = await ctx.ServiceOrders.Include(o => o.Payments).Include(o => o.Items).FirstAsync(o => o.Id == orderId);
+            Assert.Equal(15000m, withPayments.TotalPaid);
+            Assert.Equal(25000m, withPayments.BalanceDue);
+        }
+
+        // Entrega cobrando solo el saldo (25.000).
+        await using (var ctx = db.NewContext())
+        {
+            await Handler(ctx).Handle(new DeliverServiceOrderCommand(
+                orderId, new[] { new ServiceDeliverPayment(PaymentMethod.Cash, 25000, null) }, null),
+                CancellationToken.None);
+        }
+
+        await using var read = db.NewContext();
+        var sale = read.Sales.Include(s => s.Payments).Single();
+        Assert.Equal(40000m, sale.Payments.Sum(p => p.Amount)); // abono + saldo
+        Assert.Equal(2, sale.Payments.Count);
+    }
+
+    [Fact]
+    public async Task Abono_CubreTotal_EntregaSinPagoAdicional()
+    {
+        using var db = new SqliteTestDatabase();
+        await SeedInfraAsync(db);
+
+        Guid orderId;
+        await using (var ctx = db.NewContext())
+        {
+            var order = ServiceOrder.Create(8, Guid.NewGuid(), "falla", "Juan");
+            HastaListo(order, ServiceOrderItem.Create(order.Id, ServiceOrderItemType.Labor, null, "Mano de obra", 1, 40000));
+            ctx.ServiceOrders.Add(order);
+            await ctx.SaveChangesAsync();
+            orderId = order.Id;
+        }
+
+        await using (var ctx = db.NewContext())
+        {
+            var handler = new RegisterServiceOrderPaymentCommandHandler(ctx, new FakeUnitOfWork(ctx), new FakeCurrentUserContext());
+            await handler.Handle(new RegisterServiceOrderPaymentCommand(orderId, PaymentMethod.Cash, 40000, null), CancellationToken.None);
+        }
+
+        await using (var ctx = db.NewContext())
+        {
+            await Handler(ctx).Handle(new DeliverServiceOrderCommand(
+                orderId, Array.Empty<ServiceDeliverPayment>(), null), CancellationToken.None);
+        }
+
+        await using var read = db.NewContext();
+        var delivered = await read.ServiceOrders.FindAsync(orderId);
+        Assert.Equal(ServiceOrderStatus.Entregado, delivered!.Status);
+    }
+
+    [Fact]
     public async Task Deliver_ManoDeObra_GeneraVentaYMarcaEntregada()
     {
         using var db = new SqliteTestDatabase();

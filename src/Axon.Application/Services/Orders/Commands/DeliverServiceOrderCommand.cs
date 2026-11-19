@@ -26,7 +26,8 @@ public class DeliverServiceOrderCommandValidator : AbstractValidator<DeliverServ
     public DeliverServiceOrderCommandValidator()
     {
         RuleFor(x => x.OrderId).NotEmpty();
-        RuleFor(x => x.Payments).NotEmpty().WithMessage("Debe registrar al menos un pago.");
+        // Payments puede venir vacío si los abonos ya cubren el total; el cuadre
+        // lo valida el motor de ventas (EnsurePaymentsMatchTotal).
     }
 }
 
@@ -54,6 +55,7 @@ public class DeliverServiceOrderCommandHandler : IRequestHandler<DeliverServiceO
     {
         var order = await _dbContext.ServiceOrders
             .Include(o => o.Items)
+            .Include(o => o.Payments)
             .FirstOrDefaultAsync(o => o.Id == request.OrderId, cancellationToken)
             ?? throw new DomainException("Orden de servicio no encontrada.");
 
@@ -67,6 +69,12 @@ public class DeliverServiceOrderCommandHandler : IRequestHandler<DeliverServiceO
         if (order.Items.Count == 0)
         {
             throw new DomainException("No se puede entregar una orden sin líneas para cobrar.");
+        }
+
+        if (order.TotalPaid - order.Total > Sale.PaymentTolerance)
+        {
+            throw new DomainException(
+                $"Los abonos ({order.TotalPaid}) superan el total de la orden ({order.Total}). Ajusta antes de entregar.");
         }
 
         var cashRegister = await _dbContext.CashRegisters
@@ -163,6 +171,13 @@ public class DeliverServiceOrderCommandHandler : IRequestHandler<DeliverServiceO
             {
                 alerts.Add(StockAlert.Create(product.Id, warehouse.Id, product.Stock, product.MinStock));
             }
+        }
+
+        // Los abonos ya cobrados se trasladan a la venta como pagos; el cliente
+        // paga solo el saldo (request.Payments). La suma debe cubrir el total.
+        foreach (var deposit in order.Payments)
+        {
+            sale.AddPayment(SalePayment.Create(sale.Id, deposit.Method, deposit.Amount));
         }
 
         foreach (var payment in request.Payments)
