@@ -76,6 +76,15 @@ public class ServiceOrdersController : ControllerBase
         return Ok(ApiResponse<List<InspectionTemplateDto>>.Ok(result));
     }
 
+    [HttpGet("technicians")]
+    [RequirePermission("services:write")]
+    public async Task<IActionResult> GetTechnicians()
+    {
+        var result = await _mediator.Send(new GetAssignableTechniciansQuery());
+
+        return Ok(ApiResponse<List<TechnicianDto>>.Ok(result));
+    }
+
     [HttpGet("{id:guid}")]
     [RequirePermission("services:read")]
     public async Task<IActionResult> GetOrderById(Guid id)

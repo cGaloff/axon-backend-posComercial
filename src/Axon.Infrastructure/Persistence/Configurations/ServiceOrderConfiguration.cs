@@ -37,6 +37,8 @@ public class ServiceOrderConfiguration : IEntityTypeConfiguration<ServiceOrder>
         builder.Property(o => o.UnlockCode).HasMaxLength(100);
         builder.Property(o => o.ServiceAddress).HasMaxLength(500);
 
+        builder.Property(o => o.Version).IsConcurrencyToken().HasDefaultValue(0);
+
         builder.Property(o => o.Subtotal).HasColumnType("decimal(12,2)").HasDefaultValue(0m);
         builder.Property(o => o.TaxTotal).HasColumnType("decimal(12,2)").HasDefaultValue(0m);
         builder.Property(o => o.Total).HasColumnType("decimal(12,2)").HasDefaultValue(0m);

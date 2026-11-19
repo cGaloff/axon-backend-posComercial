@@ -77,6 +77,11 @@ public class ServiceOrder
     public DateTime CreatedAt { get; private set; }
     public DateTime? UpdatedAt { get; private set; }
 
+    // Token de concurrencia optimista: cada cambio lo incrementa (ver Touch).
+    // Dos operaciones concurrentes sobre la misma orden (p. ej. doble entrega)
+    // hacen que la segunda falle en vez de duplicar venta/stock.
+    public int Version { get; private set; }
+
     public IReadOnlyList<ServiceOrderItem> Items => _items;
     public IReadOnlyList<ServiceInspectionPoint> InspectionPoints => _inspectionPoints;
     public IReadOnlyList<ServiceOrderStatusHistory> History => _history;
@@ -402,7 +407,11 @@ public class ServiceOrder
         Total = Subtotal + TaxTotal;
     }
 
-    private void Touch() => UpdatedAt = DateTime.UtcNow;
+    private void Touch()
+    {
+        UpdatedAt = DateTime.UtcNow;
+        Version++;
+    }
 
     private static string? Normalize(string? value) =>
         string.IsNullOrWhiteSpace(value) ? null : value.Trim();

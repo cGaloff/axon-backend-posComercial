@@ -571,6 +571,8 @@ CREATE TABLE {SCHEMA_NAME}.service_orders (
     created_by UUID NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at TIMESTAMPTZ
+,
+    version INT NOT NULL DEFAULT 0
 );
 CREATE INDEX idx_service_orders_status ON {SCHEMA_NAME}.service_orders (status);
 CREATE INDEX idx_service_orders_customer ON {SCHEMA_NAME}.service_orders (customer_id);

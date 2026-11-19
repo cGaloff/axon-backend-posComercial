@@ -20,6 +20,8 @@ el frontend empiece a construir contra algo fijo. Requisitos funcionales en
   Los valores exactos están en §2.
 - **Errores de validación:** `400` con `message` = primer error legible y la
   lista en `errors`.
+- **Conflicto de concurrencia:** `409` si dos operaciones tocan la misma orden
+  a la vez (p. ej. doble clic en entregar). Mostrar el `message` y recargar.
 - **403 con `code`** (ya implementado en el backend):
   - `TENANT_SUSPENDED` / `SUBSCRIPTION_EXPIRED` → negocio bloqueado (ir a `/bloqueado`).
   - `FORBIDDEN` → sin permiso **o** módulo de servicios apagado para el negocio
@@ -128,10 +130,11 @@ Al pasar a **Listo** se dispara la notificación al cliente (§6.3).
 | GET | `/api/service-orders/{id}/whatsapp-link` | services:read | Enlace wa.me (§6.3) |
 | GET | `/api/service-orders/statuses` | services:read | Catálogo de estados |
 | GET | `/api/service-orders/inspection-templates` | services:read | Plantillas de ficha (§7) |
+| GET | `/api/service-orders/technicians` | services:write | Técnicos asignables: `[{ id, fullName }]` |
 
 ### 5.1 Lista — `GET /api/service-orders`
 Query params (todos opcionales): `status`, `assignedUserId`, `customerId`,
-`from` (ISO), `to` (ISO), `q` (texto: número de orden, cliente, equipo),
+`from` (ISO), `to` (ISO), `q` (texto: número de orden, cliente, teléfono, equipo),
 `overdue` (true = solo vencidas: `promisedAt` pasado y sin entregar),
 `page` (default 1), `pageSize` (default 20).
 

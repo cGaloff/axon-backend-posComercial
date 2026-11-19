@@ -66,6 +66,7 @@ public class GetServiceOrdersQueryHandler
             query = query.Where(o =>
                 EF.Functions.ILike(o.OrderNumber, pattern)
                 || EF.Functions.ILike(o.CustomerName, pattern)
+                || (o.CustomerPhone != null && EF.Functions.ILike(o.CustomerPhone, pattern))
                 || (o.EquipmentBrand != null && EF.Functions.ILike(o.EquipmentBrand, pattern))
                 || (o.EquipmentModel != null && EF.Functions.ILike(o.EquipmentModel, pattern)));
         }

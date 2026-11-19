@@ -57,6 +57,8 @@ CREATE TABLE IF NOT EXISTS {SCHEMA_NAME}.service_orders (
     created_by UUID NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at TIMESTAMPTZ
+,
+    version INT NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS idx_service_orders_status ON {SCHEMA_NAME}.service_orders (status);
 CREATE INDEX IF NOT EXISTS idx_service_orders_customer ON {SCHEMA_NAME}.service_orders (customer_id);
@@ -107,6 +109,8 @@ CREATE TABLE IF NOT EXISTS {SCHEMA_NAME}.service_order_status_history (
 CREATE INDEX IF NOT EXISTS idx_service_history_order ON {SCHEMA_NAME}.service_order_status_history (service_order_id);
 
 -- 7. Consecutivo de orden (OS-xxxxxx), atómico por tenant.
+ALTER TABLE {SCHEMA_NAME}.service_orders ADD COLUMN IF NOT EXISTS version INT NOT NULL DEFAULT 0;
+
 CREATE SEQUENCE IF NOT EXISTS {SCHEMA_NAME}.service_order_number_seq START 1;
 
 -- 8. Permisos del módulo (idempotente por UNIQUE(module, action)).

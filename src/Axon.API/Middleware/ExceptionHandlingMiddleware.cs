@@ -56,6 +56,13 @@ public class ExceptionHandlingMiddleware
             await WriteErrorResponseAsync(
                 context, StatusCodes.Status400BadRequest, errors.FirstOrDefault() ?? "Error de validación", errors);
         }
+        catch (Microsoft.EntityFrameworkCore.DbUpdateConcurrencyException ex)
+        {
+            _logger.LogWarning(ex, "Concurrency conflict handled by middleware.");
+            await WriteErrorResponseAsync(
+                context, StatusCodes.Status409Conflict,
+                "El registro cambió mientras se procesaba. Recargá e intentá de nuevo.");
+        }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Unhandled exception caught by middleware.");
