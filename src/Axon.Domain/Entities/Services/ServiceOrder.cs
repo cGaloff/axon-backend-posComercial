@@ -243,6 +243,27 @@ public class ServiceOrder
         Touch();
     }
 
+    // Agrega un punto de ficha a mano (para "genérico" o casos fuera de
+    // plantilla). La clave debe ser única dentro de la orden.
+    public void AddInspectionPoint(string key, string label)
+    {
+        EnsureEditable();
+
+        if (string.IsNullOrWhiteSpace(key) || string.IsNullOrWhiteSpace(label))
+        {
+            throw new DomainException("El punto de inspección necesita clave y etiqueta.");
+        }
+
+        if (_inspectionPoints.Any(p => string.Equals(p.Key, key, StringComparison.OrdinalIgnoreCase)))
+        {
+            throw new DomainException($"Ya existe un punto de inspección con la clave '{key}'.");
+        }
+
+        var sortOrder = _inspectionPoints.Count == 0 ? 0 : _inspectionPoints.Max(p => p.SortOrder) + 1;
+        _inspectionPoints.Add(ServiceInspectionPoint.Create(Id, key, label, sortOrder));
+        Touch();
+    }
+
     public void RecordInspectionIngreso(string pointKey, InspectionResult result, string? observation) =>
         FindPoint(pointKey).RecordIngreso(result, observation);
 

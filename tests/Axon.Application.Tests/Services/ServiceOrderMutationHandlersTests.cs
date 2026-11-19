@@ -165,6 +165,26 @@ public class ServiceOrderMutationHandlersTests
     }
 
     [Fact]
+    public async Task AddInspectionPoint_AgregaPuntoYDevuelveClaveUnica()
+    {
+        using var db = new SqliteTestDatabase();
+        var orderId = await SeedOrderAsync(db); // ya trae ficha de celular
+
+        string key1, key2;
+        await using (var ctx = db.NewContext())
+        {
+            var handler = new AddServiceOrderInspectionPointCommandHandler(ctx, new FakeUnitOfWork(ctx));
+            key1 = await handler.Handle(new AddServiceOrderInspectionPointCommand(orderId, "Botón lateral"), CancellationToken.None);
+            key2 = await handler.Handle(new AddServiceOrderInspectionPointCommand(orderId, "Botón lateral"), CancellationToken.None);
+        }
+
+        Assert.Equal("boton_lateral", key1);
+        Assert.Equal("boton_lateral_2", key2); // clave única
+        var reloaded = await ReloadAsync(db, orderId);
+        Assert.Contains(reloaded.InspectionPoints, p => p.Key == "boton_lateral" && p.Label == "Botón lateral");
+    }
+
+    [Fact]
     public async Task RecordInspection_Ingreso_RegistraResultados()
     {
         using var db = new SqliteTestDatabase();

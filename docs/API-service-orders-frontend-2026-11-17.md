@@ -120,6 +120,7 @@ Al pasar a **Listo** se dispara la notificación al cliente (§6.3).
 | PUT | `/api/service-orders/{id}/items/{itemId}` | services:write | Edita línea (§5.4) |
 | DELETE | `/api/service-orders/{id}/items/{itemId}` | services:write | Quita línea |
 | POST | `/api/service-orders/{id}/inspection` | services:write | Registra ficha (§5.5) |
+| POST | `/api/service-orders/{id}/inspection-points` | services:write | Agrega un punto a mano: `{ "label": "..." }` → devuelve la `key` generada |
 | POST | `/api/service-orders/{id}/transition` | según §3 | Cambia de estado |
 | POST | `/api/service-orders/{id}/deliver` | services:deliver | Entrega → venta (§6) |
 | GET | `/api/service-orders/{id}/history` | services:read | Historial de estados |

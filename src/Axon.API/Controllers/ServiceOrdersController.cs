@@ -182,6 +182,15 @@ public class ServiceOrdersController : ControllerBase
         return Ok(ApiResponse<string>.Ok("ok", "Inspección registrada"));
     }
 
+    [HttpPost("{id:guid}/inspection-points")]
+    [RequirePermission("services:write")]
+    public async Task<IActionResult> AddInspectionPoint(Guid id, AddInspectionPointRequest request)
+    {
+        var key = await _mediator.Send(new AddServiceOrderInspectionPointCommand(id, request.Label));
+
+        return Ok(ApiResponse<string>.Ok(key, "Punto de inspección agregado"));
+    }
+
     // Cambia de estado (menos la entrega, que es /deliver). Aprobar/rechazar
     // exigen services:approve; el resto services:write (verificado en el handler).
     [HttpPost("{id:guid}/transition")]

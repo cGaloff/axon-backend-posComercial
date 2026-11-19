@@ -25,3 +25,5 @@ public record UpdateServiceOrderItemRequest(
 public record InspectionPointRequest(string Key, InspectionResult Result, string? Observation);
 
 public record RecordInspectionRequest(string Phase, List<InspectionPointRequest> Points);
+
+public record AddInspectionPointRequest(string Label);
