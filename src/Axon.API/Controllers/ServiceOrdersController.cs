@@ -103,6 +103,23 @@ public class ServiceOrdersController : ControllerBase
         return Ok(ApiResponse<Guid>.Ok(id, "Orden creada"));
     }
 
+    [HttpPatch("{id:guid}")]
+    [RequirePermission("services:write")]
+    public async Task<IActionResult> UpdateOrder(Guid id, UpdateServiceOrderRequest request)
+    {
+        var equipment = request.Equipment is null
+            ? null
+            : new ServiceOrderEquipmentInput(
+                request.Equipment.Type, request.Equipment.Brand, request.Equipment.Model,
+                request.Equipment.Serial, request.Equipment.ReceivedAccessories, request.Equipment.UnlockCode);
+
+        await _mediator.Send(new UpdateServiceOrderCommand(
+            id, request.CustomerName, request.CustomerEmail, request.CustomerPhone,
+            equipment, request.ServiceAddress, request.Notes, request.PromisedAt));
+
+        return Ok(ApiResponse<string>.Ok("ok", "Orden actualizada"));
+    }
+
     [HttpPost("{id:guid}/diagnosis")]
     [RequirePermission("services:write")]
     public async Task<IActionResult> SetDiagnosis(Guid id, SetDiagnosisRequest request)

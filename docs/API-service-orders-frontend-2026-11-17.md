@@ -113,7 +113,7 @@ Al pasar a **Listo** se dispara la notificación al cliente (§6.3).
 | GET | `/api/service-orders/summary` | services:read | Conteos por estado + vencidas (tablero) |
 | POST | `/api/service-orders` | services:write | Crea la orden (§5.2) |
 | GET | `/api/service-orders/{id}` | services:read | Detalle completo (§5.3) |
-| PATCH | `/api/service-orders/{id}` | services:write | Edita cabecera (solo antes de entregar) |
+| PATCH | `/api/service-orders/{id}` | services:write | Edita cabecera: `customerName` (oblig.), `customerEmail`, `customerPhone`, `equipment{}`, `serviceAddress`, `notes`, `promisedAt` (solo antes de entregar) |
 | POST | `/api/service-orders/{id}/diagnosis` | services:write | `{ "diagnosis": "..." }` |
 | POST | `/api/service-orders/{id}/assign` | services:write | `{ "assignedUserId": "uuid" }` |
 | POST | `/api/service-orders/{id}/items` | services:write | Agrega línea (§5.4) |

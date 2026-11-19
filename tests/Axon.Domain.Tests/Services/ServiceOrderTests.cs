@@ -216,6 +216,39 @@ public class ServiceOrderTests
     }
 
     [Fact]
+    public void UpdateDetails_CorrigeDatosYNormalizaMarca()
+    {
+        var orden = NuevaOrden();
+
+        orden.UpdateDetails("Juan Pérez", "nuevo@test.com", "3001112222",
+            "celular", "samsung", "A54", "IMEI123", "Cargador", "1234",
+            null, "Nota", DateTime.UtcNow.AddDays(3));
+
+        Assert.Equal("nuevo@test.com", orden.CustomerEmail);
+        Assert.Equal("SAMSUNG", orden.EquipmentBrand);
+        Assert.Equal("IMEI123", orden.EquipmentSerial);
+        Assert.NotNull(orden.PromisedAt);
+    }
+
+    [Fact]
+    public void UpdateDetails_OrdenEntregada_Lanza()
+    {
+        var orden = NuevaOrden();
+        var user = Guid.NewGuid();
+        orden.AddItem(Mano(orden.Id));
+        orden.ChangeStatus(ServiceOrderStatus.EnDiagnostico, user);
+        orden.SetDiagnosis("d");
+        orden.ChangeStatus(ServiceOrderStatus.Cotizado, user);
+        orden.ChangeStatus(ServiceOrderStatus.Aprobado, user);
+        orden.ChangeStatus(ServiceOrderStatus.EnReparacion, user);
+        orden.ChangeStatus(ServiceOrderStatus.Listo, user);
+        orden.Deliver(Guid.NewGuid(), user);
+
+        Assert.Throws<DomainException>(() => orden.UpdateDetails(
+            "Juan", null, null, null, null, null, null, null, null, null, null, null));
+    }
+
+    [Fact]
     public void Inspeccion_PuntoInexistente_Lanza()
     {
         var orden = NuevaOrden();

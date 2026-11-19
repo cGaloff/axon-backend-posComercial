@@ -32,6 +32,27 @@ public class ServiceOrderMutationHandlersTests
     }
 
     [Fact]
+    public async Task UpdateOrder_CorrigeCabecera()
+    {
+        using var db = new SqliteTestDatabase();
+        var orderId = await SeedOrderAsync(db);
+
+        await using (var ctx = db.NewContext())
+        {
+            var handler = new UpdateServiceOrderCommandHandler(ctx, new FakeUnitOfWork(ctx));
+            await handler.Handle(new UpdateServiceOrderCommand(
+                orderId, "Juan Corregido", "corr@test.com", "3009998888",
+                new ServiceOrderEquipmentInput("celular", "lg", "K40", "SN9", null, null),
+                null, "Nota nueva", DateTime.UtcNow.AddDays(5)), CancellationToken.None);
+        }
+
+        var reloaded = await ReloadAsync(db, orderId);
+        Assert.Equal("Juan Corregido", reloaded.CustomerName);
+        Assert.Equal("LG", reloaded.EquipmentBrand);
+        Assert.NotNull(reloaded.PromisedAt);
+    }
+
+    [Fact]
     public async Task SetDiagnosis_GuardaElDiagnostico()
     {
         using var db = new SqliteTestDatabase();

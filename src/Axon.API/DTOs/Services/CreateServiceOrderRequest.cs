@@ -19,3 +19,12 @@ public record CreateServiceOrderRequest(
     string? Notes,
     DateTime? PromisedAt,
     Guid? AssignedUserId);
+
+public record UpdateServiceOrderRequest(
+    string CustomerName,
+    string? CustomerEmail,
+    string? CustomerPhone,
+    ServiceOrderEquipmentRequest? Equipment,
+    string? ServiceAddress,
+    string? Notes,
+    DateTime? PromisedAt);

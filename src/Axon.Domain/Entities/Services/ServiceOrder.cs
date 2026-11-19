@@ -172,6 +172,45 @@ public class ServiceOrder
         Touch();
     }
 
+    // Corrige la cabecera de la orden (contacto, equipo, fecha prometida, notas)
+    // mientras no esté entregada. No toca las líneas ni la ficha; cambiar el
+    // tipo de equipo no re-genera la ficha ya existente.
+    public void UpdateDetails(
+        string customerName,
+        string? customerEmail,
+        string? customerPhone,
+        string? equipmentType,
+        string? equipmentBrand,
+        string? equipmentModel,
+        string? equipmentSerial,
+        string? receivedAccessories,
+        string? unlockCode,
+        string? serviceAddress,
+        string? notes,
+        DateTime? promisedAt)
+    {
+        EnsureEditable();
+
+        if (string.IsNullOrWhiteSpace(customerName))
+        {
+            throw new DomainException("El nombre del cliente es obligatorio.");
+        }
+
+        CustomerName = customerName.Trim();
+        CustomerEmail = Normalize(customerEmail);
+        CustomerPhone = Normalize(customerPhone);
+        EquipmentType = Normalize(equipmentType);
+        EquipmentBrand = NormalizeBrand(equipmentBrand);
+        EquipmentModel = Normalize(equipmentModel);
+        EquipmentSerial = Normalize(equipmentSerial);
+        ReceivedAccessories = Normalize(receivedAccessories);
+        UnlockCode = Normalize(unlockCode);
+        ServiceAddress = Normalize(serviceAddress);
+        Notes = Normalize(notes);
+        PromisedAt = promisedAt;
+        Touch();
+    }
+
     public void AddItem(ServiceOrderItem item)
     {
         EnsureEditable();
