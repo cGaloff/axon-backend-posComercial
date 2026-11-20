@@ -266,4 +266,46 @@ public class EmailService : IEmailService
             _logger.LogError(ex, "No se pudo enviar el aviso de vencimiento de prueba a {Email}", toEmail);
         }
     }
+
+    public async Task SendEmailVerificationCodeAsync(string toEmail, string fullName, string code)
+    {
+        try
+        {
+            var smtpHost = _configuration["Email:SmtpHost"];
+            var smtpPort = _configuration.GetValue<int>("Email:SmtpPort");
+            var fromAddress = _configuration["Email:FromAddress"] ?? string.Empty;
+            var fromName = _configuration["Email:FromName"];
+            var username = _configuration["Email:Username"];
+            var password = _configuration["Email:Password"];
+
+            var message = new MimeMessage();
+            message.From.Add(new MailboxAddress(fromName, fromAddress));
+            message.To.Add(new MailboxAddress(fullName, toEmail));
+            message.Subject = $"Tu código de verificación: {code}";
+
+            var bodyBuilder = new BodyBuilder
+            {
+                TextBody = $"Hola {fullName},\n\n" +
+                           $"Tu código de verificación es: {code}\n\n" +
+                           "Este código expira en 5 minutos.\n\n" +
+                           "Si no solicitaste este código, ignora este mensaje."
+            };
+            message.Body = bodyBuilder.ToMessageBody();
+
+            using var client = new SmtpClient();
+            await client.ConnectAsync(smtpHost, smtpPort, SecureSocketOptions.Auto);
+
+            if (!string.IsNullOrEmpty(username))
+            {
+                await client.AuthenticateAsync(username, password);
+            }
+
+            await client.SendAsync(message);
+            await client.DisconnectAsync(true);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "No se pudo enviar el código de verificación a {Email}", toEmail);
+        }
+    }
 }

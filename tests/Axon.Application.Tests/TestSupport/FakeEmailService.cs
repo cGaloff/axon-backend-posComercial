@@ -49,4 +49,14 @@ public class FakeEmailService : IEmailService
         TrialExpiredEmails.Add(toEmail);
         return Task.CompletedTask;
     }
+
+    public string? LastEmailVerificationCodeEmail { get; private set; }
+    public string? LastEmailVerificationCode { get; private set; }
+
+    public Task SendEmailVerificationCodeAsync(string toEmail, string fullName, string code)
+    {
+        LastEmailVerificationCodeEmail = toEmail;
+        LastEmailVerificationCode = code;
+        return Task.CompletedTask;
+    }
 }

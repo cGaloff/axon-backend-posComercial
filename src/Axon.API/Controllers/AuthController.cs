@@ -81,4 +81,31 @@ public class AuthController : ControllerBase
 
         return Ok(ApiResponse<string>.Ok("ok", "Contraseña actualizada"));
     }
+
+    [HttpPost("request-email-verification")]
+    [Authorize]
+    public async Task<IActionResult> RequestEmailVerification(DTOs.Auth.RequestEmailVerificationRequest request)
+    {
+        await _mediator.Send(new RequestEmailVerificationCommand(request.Purpose));
+
+        return Ok(ApiResponse<string>.Ok("ok", "Código de verificación enviado al correo."));
+    }
+
+    [HttpPost("confirm-email-verification")]
+    [Authorize]
+    public async Task<IActionResult> ConfirmEmailVerification(DTOs.Auth.ConfirmEmailVerificationRequest request)
+    {
+        await _mediator.Send(new ConfirmEmailVerificationCommand(request.Code));
+
+        return Ok(ApiResponse<string>.Ok("ok", "Correo verificado exitosamente."));
+    }
+
+    [HttpPost("change-password-with-code")]
+    [Authorize]
+    public async Task<IActionResult> ChangePasswordWithCode(DTOs.Auth.ChangePasswordWithCodeRequest request)
+    {
+        await _mediator.Send(new ChangePasswordWithCodeCommand(request.Code, request.NewPassword));
+
+        return Ok(ApiResponse<string>.Ok("ok", "Contraseña actualizada exitosamente."));
+    }
 }

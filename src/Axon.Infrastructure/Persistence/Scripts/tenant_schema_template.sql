@@ -33,6 +33,7 @@ CREATE TABLE {SCHEMA_NAME}.users (
     pin_hash VARCHAR(500),
     role_id UUID NOT NULL REFERENCES {SCHEMA_NAME}.roles(id),
     is_active BOOLEAN NOT NULL DEFAULT true,
+    is_email_verified BOOLEAN NOT NULL DEFAULT true,
     -- Bloqueo por intentos fallidos + cierre de sesión por inactividad (Matriz
     -- de Roles y Permisos v2, "seguridad técnica").
     failed_login_attempts INT NOT NULL DEFAULT 0,
@@ -497,6 +498,18 @@ CREATE TABLE {SCHEMA_NAME}.password_reset_tokens (
 
 CREATE INDEX idx_password_reset_tokens_user ON {SCHEMA_NAME}.password_reset_tokens (user_id);
 
+CREATE TABLE {SCHEMA_NAME}.email_verification_codes (
+    id UUID PRIMARY KEY,
+    user_id UUID NOT NULL REFERENCES {SCHEMA_NAME}.users(id) ON DELETE CASCADE,
+    code_hash VARCHAR(64) NOT NULL,
+    purpose VARCHAR(50) NOT NULL,
+    failed_attempts INT NOT NULL DEFAULT 0,
+    expires_at TIMESTAMPTZ NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    consumed_at TIMESTAMPTZ
+);
+CREATE INDEX idx_email_verification_codes_user_purpose ON {SCHEMA_NAME}.email_verification_codes (user_id, purpose);
+
 -- Registro de auditoría inmutable (Matriz de Roles y Permisos v2, regla A): no
 -- hay UPDATE/DELETE en el código de la aplicación sobre esta tabla, ni
 -- siquiera para el Propietario — solo INSERT desde AuditLoggingBehavior y
@@ -568,10 +581,13 @@ CREATE TABLE {SCHEMA_NAME}.service_orders (
     sale_id UUID,
     rejection_reason TEXT,
     cancel_reason TEXT,
+    technician_notes TEXT,
+    warranty_days INT,
+    linked_order_id UUID,
+    purchase_order_id UUID,
     created_by UUID NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-    updated_at TIMESTAMPTZ
-,
+    updated_at TIMESTAMPTZ,
     version INT NOT NULL DEFAULT 0
 );
 CREATE INDEX idx_service_orders_status ON {SCHEMA_NAME}.service_orders (status);
@@ -629,5 +645,29 @@ CREATE TABLE {SCHEMA_NAME}.service_order_payments (
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX idx_service_order_payments_order ON {SCHEMA_NAME}.service_order_payments (service_order_id);
+
+CREATE TABLE {SCHEMA_NAME}.service_order_refunds (
+    id UUID PRIMARY KEY,
+    service_order_id UUID NOT NULL REFERENCES {SCHEMA_NAME}.service_orders(id) ON DELETE CASCADE,
+    method VARCHAR(50) NOT NULL,
+    amount DECIMAL(12, 2) NOT NULL,
+    note VARCHAR(300),
+    created_by UUID NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX idx_service_order_refunds_order ON {SCHEMA_NAME}.service_order_refunds (service_order_id);
+
+CREATE TABLE {SCHEMA_NAME}.service_catalog_items (
+    id UUID PRIMARY KEY,
+    name VARCHAR(200) NOT NULL,
+    description VARCHAR(500),
+    default_price DECIMAL(12, 2) NOT NULL DEFAULT 0,
+    tax_rate DECIMAL(9, 4) NOT NULL DEFAULT 0,
+    category VARCHAR(100),
+    is_active BOOLEAN NOT NULL DEFAULT true,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ
+);
+CREATE INDEX idx_service_catalog_active ON {SCHEMA_NAME}.service_catalog_items (is_active);
 
 CREATE SEQUENCE {SCHEMA_NAME}.service_order_number_seq START 1;

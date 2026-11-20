@@ -18,4 +18,6 @@ public interface IEmailService
     Task SendTrialReminderAsync(string toEmail, string businessName, int daysRemaining);
 
     Task SendTrialExpiredAsync(string toEmail, string businessName);
+
+    Task SendEmailVerificationCodeAsync(string toEmail, string fullName, string code);
 }

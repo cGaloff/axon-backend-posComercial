@@ -81,9 +81,13 @@ public class TenantDbContext : DbContext, IApplicationDbContext
 
     public DbSet<LoginAttempt> LoginAttempts => Set<LoginAttempt>();
 
+    public DbSet<EmailVerificationCode> EmailVerificationCodes => Set<EmailVerificationCode>();
+
     public DbSet<ServiceOrder> ServiceOrders => Set<ServiceOrder>();
 
     public DbSet<ServiceCustomer> ServiceCustomers => Set<ServiceCustomer>();
+
+    public DbSet<ServiceCatalogItem> ServiceCatalogItems => Set<ServiceCatalogItem>();
 
     public async Task<long> GetNextServiceOrderNumberAsync(CancellationToken cancellationToken)
     {
@@ -162,5 +166,8 @@ public class TenantDbContext : DbContext, IApplicationDbContext
         modelBuilder.ApplyConfiguration(new ServiceInspectionPointConfiguration());
         modelBuilder.ApplyConfiguration(new ServiceOrderStatusHistoryConfiguration());
         modelBuilder.ApplyConfiguration(new ServiceOrderPaymentConfiguration());
+        modelBuilder.ApplyConfiguration(new ServiceOrderRefundConfiguration());
+        modelBuilder.ApplyConfiguration(new ServiceCatalogItemConfiguration());
+        modelBuilder.ApplyConfiguration(new EmailVerificationCodeConfiguration());
     }
 }

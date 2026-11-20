@@ -17,6 +17,7 @@ public class User
     public Guid RoleId { get; private set; }
     public Role? Role { get; private set; }
     public bool IsActive { get; private set; }
+    public bool IsEmailVerified { get; private set; }
     public DateTime CreatedAt { get; private set; }
 
     // Bloqueo por intentos fallidos de login (Matriz de Roles y Permisos v2,
@@ -39,7 +40,7 @@ public class User
     {
     }
 
-    public static User Create(string fullName, string email, string passwordHash, Guid roleId)
+    public static User Create(string fullName, string email, string passwordHash, Guid roleId, bool emailVerified = false)
     {
         if (string.IsNullOrWhiteSpace(email))
         {
@@ -64,8 +65,14 @@ public class User
             PasswordHash = passwordHash,
             RoleId = roleId,
             IsActive = true,
+            IsEmailVerified = emailVerified,
             CreatedAt = DateTime.UtcNow
         };
+    }
+
+    public void VerifyEmail()
+    {
+        IsEmailVerified = true;
     }
 
     public void Deactivate()

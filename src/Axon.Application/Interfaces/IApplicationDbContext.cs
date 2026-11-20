@@ -39,8 +39,10 @@ public interface IApplicationDbContext
     DbSet<PasswordResetToken> PasswordResetTokens { get; }
     DbSet<AuditLog> AuditLogs { get; }
     DbSet<LoginAttempt> LoginAttempts { get; }
+    DbSet<EmailVerificationCode> EmailVerificationCodes { get; }
     DbSet<ServiceOrder> ServiceOrders { get; }
     DbSet<ServiceCustomer> ServiceCustomers { get; }
+    DbSet<ServiceCatalogItem> ServiceCatalogItems { get; }
 
     // Consecutivo de factura, atómico y aislado por tenant: en Postgres usa la
     // secuencia invoice_number_seq del schema del tenant (nextval() no tiene

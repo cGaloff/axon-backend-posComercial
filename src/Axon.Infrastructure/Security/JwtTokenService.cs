@@ -72,6 +72,7 @@ public class JwtTokenService : IJwtTokenService
             permissions,
             user.Id,
             tenantContext.BusinessName,
-            tenantContext.TenantSlug);
+            tenantContext.TenantSlug,
+            user.IsEmailVerified);
     }
 }

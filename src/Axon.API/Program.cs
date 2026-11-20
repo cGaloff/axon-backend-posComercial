@@ -4,6 +4,7 @@ using Axon.API.Middleware;
 using Axon.Application.Auth.Commands;
 using Axon.Application.Common.Behaviors;
 using Axon.Application.Interfaces;
+using Axon.Application.Services.Alerts;
 using Axon.Application.Tenants.Services;
 using Axon.Domain.Interfaces;
 using Axon.Infrastructure.BackgroundServices;
@@ -110,6 +111,9 @@ builder.Services.AddScoped<ICurrentUserContext, CurrentUserContext>();
 builder.Services.AddScoped<IPdfService, PdfService>();
 builder.Services.AddScoped<IEmailService, EmailService>();
 
+// WhatsApp
+builder.Services.AddHttpClient<IWhatsAppService, WhatsAppService>();
+
 // Inventory
 builder.Services.AddScoped<IBarcodeService, BarcodeService>();
 
@@ -122,6 +126,10 @@ builder.Services.AddScoped<ITenantConfigRepository, TenantConfigRepository>();
 // Suscripciones / vencimiento de prueba gratuita
 builder.Services.AddScoped<ISubscriptionExpirationSweeper, SubscriptionExpirationSweeper>();
 builder.Services.AddHostedService<SubscriptionExpirationBackgroundService>();
+
+// SLA: alertas de órdenes de servicio vencidas
+builder.Services.AddScoped<IServiceOrderOverdueSweeper, ServiceOrderOverdueSweeper>();
+builder.Services.AddHostedService<ServiceOrderOverdueBackgroundService>();
 
 var jwtSettings = builder.Configuration.GetSection("Jwt");
 var jwtKey = jwtSettings["Key"]

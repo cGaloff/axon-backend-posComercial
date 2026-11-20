@@ -9,4 +9,5 @@ public record LoginResult(
     IEnumerable<string> Permissions,
     Guid UserId = default,
     string BusinessName = "",
-    string Slug = "");
+    string Slug = "",
+    bool IsEmailVerified = true);
