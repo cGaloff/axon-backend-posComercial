@@ -1,0 +1,53 @@
+# Compose de STAGING (entorno de pruebas).
+# - Reutiliza el Postgres de PRODUCCIÓN (mismo container, BD distinta).
+# - API en puerto 18081, container axon_pospymes_api_staging.
+# - Swagger habilitado (Development).
+#
+# Requisitos:
+#   1. Crear la BD staging en el Postgres de prod:
+#      docker exec -it axon_pymes_psql psql -U <PROD_USER> -c "CREATE DATABASE axon_master_staging;"
+#   2. Copiar .env.staging.example a .env.staging y rellenar.
+#   3. Levantar:
+#      docker compose -f docker-compose.staging.yml --env-file .env.staging up -d --build
+#
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: axon_pospymes_api_staging
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:18080
+      ConnectionStrings__MasterDb: "Host=axon_pymes_psql;Port=5432;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}"
+      Jwt__Key: ${JWT_KEY}
+      Jwt__Issuer: ${JWT_ISSUER:-axon-api-staging}
+      Jwt__Audience: ${JWT_AUDIENCE:-axon-client-staging}
+      Jwt__ExpiresInMinutes: ${JWT_EXPIRES_MINUTES:-120}
+      Jwt__RefreshTokenExpiresInDays: ${JWT_REFRESH_DAYS:-30}
+      Webhooks__PaymentSecret: ${WEBHOOK_PAYMENT_SECRET:-staging-webhook-secret}
+      Provisioning__Secret: ${PROVISIONING_SECRET:-staging-provisioning-secret}
+      Cors__AllowedOrigins: ${CORS_ALLOWED_ORIGINS:-*}
+      Frontend__ResetPasswordUrl: ${FRONTEND_RESET_PASSWORD_URL:-http://localhost:3000/reset-password}
+      Auth__PasswordResetTokenExpiresInMinutes: ${PASSWORD_RESET_TOKEN_MINUTES:-30}
+      Registration__SelfServiceEnabled: ${SELF_SERVICE_REGISTRATION_ENABLED:-true}
+      Auth__RegistrationCodeExpiresInMinutes: ${REGISTRATION_CODE_MINUTES:-15}
+      Subscription__TrialDays: ${SUBSCRIPTION_TRIAL_DAYS:-365}
+      Subscription__ReminderDaysBeforeExpiry: ${SUBSCRIPTION_REMINDER_DAYS:-5}
+      Subscription__CheckIntervalMinutes: ${SUBSCRIPTION_CHECK_INTERVAL_MINUTES:-60}
+      Subscription__ExtensionSecret: ${SUBSCRIPTION_EXTENSION_SECRET:-staging-extension-secret}
+      Email__SmtpHost: ${EMAIL_SMTP_HOST:-}
+      Email__SmtpPort: ${EMAIL_SMTP_PORT:-587}
+      Email__FromAddress: ${EMAIL_FROM_ADDRESS:-staging@test.com}
+      Email__FromName: ${EMAIL_FROM_NAME:-AxonPOS Staging}
+      Email__Username: ${EMAIL_USERNAME:-}
+      Email__Password: ${EMAIL_PASSWORD:-}
+    ports:
+      - "127.0.0.1:18081:18080"
+    networks:
+      - axon_net
+
+networks:
+  axon_net:
+    external: true

@@ -28,6 +28,7 @@ public class ChangeServiceOrderStatusCommandHandler : IRequestHandler<ChangeServ
     private readonly ICurrentUserContext _currentUser;
     private readonly IPdfService _pdfService;
     private readonly IEmailService _emailService;
+    private readonly IWhatsAppService _whatsAppService;
     private readonly ITenantConfigRepository _tenantConfigRepository;
 
     public ChangeServiceOrderStatusCommandHandler(
@@ -36,6 +37,7 @@ public class ChangeServiceOrderStatusCommandHandler : IRequestHandler<ChangeServ
         ICurrentUserContext currentUser,
         IPdfService pdfService,
         IEmailService emailService,
+        IWhatsAppService whatsAppService,
         ITenantConfigRepository tenantConfigRepository)
     {
         _dbContext = dbContext;
@@ -43,6 +45,7 @@ public class ChangeServiceOrderStatusCommandHandler : IRequestHandler<ChangeServ
         _currentUser = currentUser;
         _pdfService = pdfService;
         _emailService = emailService;
+        _whatsAppService = whatsAppService;
         _tenantConfigRepository = tenantConfigRepository;
     }
 
@@ -67,39 +70,59 @@ public class ChangeServiceOrderStatusCommandHandler : IRequestHandler<ChangeServ
         order.ChangeStatus(request.ToStatus, _currentUser.UserId, request.Note);
         await _unitOfWork.CommitAsync(cancellationToken);
 
-        // Al quedar lista, se avisa al cliente por correo con el informe adjunto
-        // (RF-32). Best-effort: un fallo de correo no debe tumbar la transición.
-        if (request.ToStatus == ServiceOrderStatus.Listo && !string.IsNullOrWhiteSpace(order.CustomerEmail))
+        // Al quedar lista, se avisa al cliente por correo y WhatsApp con el
+        // informe adjunto. Best-effort: un fallo de notificación no tumba la transición.
+        if (request.ToStatus == ServiceOrderStatus.Listo)
         {
-            await NotifyReadyAsync(order, cancellationToken);
+            if (!string.IsNullOrWhiteSpace(order.CustomerEmail))
+            {
+                await NotifyReadyByEmailAsync(order, cancellationToken);
+            }
+
+            if (!string.IsNullOrWhiteSpace(order.CustomerPhone))
+            {
+                await NotifyReadyByWhatsAppAsync(order);
+            }
         }
 
         return Unit.Value;
     }
 
-    private async Task NotifyReadyAsync(ServiceOrder order, CancellationToken cancellationToken)
+    private async Task NotifyReadyByWhatsAppAsync(ServiceOrder order)
     {
         try
         {
             var config = await _tenantConfigRepository.GetAsync();
-            if (config is null)
-            {
-                return;
-            }
+            var businessName = config?.BusinessName ?? "Nuestro taller";
+            await _whatsAppService.SendServiceOrderReadyAsync(
+                order.CustomerPhone!, order.CustomerName, order.OrderNumber, businessName);
+        }
+        catch
+        {
+            // Best-effort.
+        }
+    }
+
+    private async Task NotifyReadyByEmailAsync(ServiceOrder order, CancellationToken ct)
+    {
+        try
+        {
+            var config = await _tenantConfigRepository.GetAsync();
+            if (config is null) return;
 
             var technicianName = order.AssignedUserId is null
                 ? string.Empty
                 : await _dbContext.Users
                     .Where(u => u.Id == order.AssignedUserId.Value)
                     .Select(u => u.FullName)
-                    .FirstOrDefaultAsync(cancellationToken) ?? string.Empty;
+                    .FirstOrDefaultAsync(ct) ?? string.Empty;
 
             var report = _pdfService.GenerateServiceOrderReport(order, config, technicianName);
             await _emailService.SendServiceOrderReadyAsync(order.CustomerEmail!, order.CustomerName, order, report);
         }
         catch
         {
-            // El envío es best-effort; el estado ya cambió y se persistió.
+            // Best-effort; el estado ya cambió y se persistió.
         }
     }
 }

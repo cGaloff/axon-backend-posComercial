@@ -34,7 +34,7 @@ public class ServiceOrderTransitionHandlerTests
         var user = new FakeCurrentUserContext { Permissions = permissions };
         return new ChangeServiceOrderStatusCommandHandler(
             ctx, new FakeUnitOfWork(ctx), user,
-            new FakePdfService(), new FakeEmailService(), new FakeTenantConfigRepository());
+            new FakePdfService(), new FakeEmailService(), new FakeWhatsAppService(), new FakeTenantConfigRepository());
     }
 
     [Fact]

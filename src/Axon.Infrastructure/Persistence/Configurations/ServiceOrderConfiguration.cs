@@ -76,5 +76,12 @@ public class ServiceOrderConfiguration : IEntityTypeConfiguration<ServiceOrder>
             .WithOne()
             .HasForeignKey(p => p.ServiceOrderId)
             .OnDelete(DeleteBehavior.Cascade);
+
+        builder.Navigation(o => o.Refunds).UsePropertyAccessMode(PropertyAccessMode.Field);
+
+        builder.HasMany(o => o.Refunds)
+            .WithOne()
+            .HasForeignKey(r => r.ServiceOrderId)
+            .OnDelete(DeleteBehavior.Cascade);
     }
 }

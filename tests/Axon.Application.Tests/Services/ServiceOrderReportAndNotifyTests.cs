@@ -87,7 +87,7 @@ public class ServiceOrderReportAndNotifyTests
         {
             var handler = new ChangeServiceOrderStatusCommandHandler(
                 ctx, new FakeUnitOfWork(ctx), new FakeCurrentUserContext(),
-                new FakePdfService(), email, new FakeTenantConfigRepository(config));
+                new FakePdfService(), email, new FakeWhatsAppService(), new FakeTenantConfigRepository(config));
 
             await handler.Handle(
                 new ChangeServiceOrderStatusCommand(orderId, ServiceOrderStatus.Listo, null), CancellationToken.None);

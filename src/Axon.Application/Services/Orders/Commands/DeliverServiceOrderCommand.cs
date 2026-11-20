@@ -17,7 +17,8 @@ public record ServiceDeliverPayment(PaymentMethod Method, decimal Amount, decima
 public record DeliverServiceOrderCommand(
     Guid OrderId,
     IReadOnlyList<ServiceDeliverPayment> Payments,
-    string? Note) : IRequest<DeliverServiceOrderResult>;
+    string? Note,
+    int? WarrantyDays = null) : IRequest<DeliverServiceOrderResult>;
 
 public record DeliverServiceOrderResult(Guid OrderId, Guid SaleId, long? InvoiceNumber, decimal Total);
 
@@ -191,7 +192,7 @@ public class DeliverServiceOrderCommandHandler : IRequestHandler<DeliverServiceO
         _dbContext.InventoryMovements.AddRange(movements);
         _dbContext.StockAlerts.AddRange(alerts);
 
-        order.Deliver(sale.Id, createdBy, request.Note);
+        order.Deliver(sale.Id, createdBy, request.Note, request.WarrantyDays);
 
         await _unitOfWork.CommitAsync(cancellationToken);
 
