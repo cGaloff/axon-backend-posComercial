@@ -4,6 +4,8 @@ namespace Axon.API.DTOs.Services;
 
 public record SetDiagnosisRequest(string Diagnosis);
 
+public record SetTechnicianNotesRequest(string? TechnicianNotes);
+
 public record AssignTechnicianRequest(Guid AssignedUserId);
 
 public record AddServiceOrderItemRequest(

@@ -138,6 +138,15 @@ public class ServiceOrdersController : ControllerBase
         return Ok(ApiResponse<string>.Ok("ok", "Diagnóstico registrado"));
     }
 
+    [HttpPost("{id:guid}/technician-notes")]
+    [RequirePermission("services:write")]
+    public async Task<IActionResult> SetTechnicianNotes(Guid id, SetTechnicianNotesRequest request)
+    {
+        await _mediator.Send(new SetTechnicianNotesCommand(id, request.TechnicianNotes));
+
+        return Ok(ApiResponse<string>.Ok("ok", "Observaciones registradas"));
+    }
+
     [HttpPost("{id:guid}/assign")]
     [RequirePermission("services:write")]
     public async Task<IActionResult> AssignTechnician(Guid id, AssignTechnicianRequest request)
@@ -248,6 +257,40 @@ public class ServiceOrdersController : ControllerBase
         return Ok(ApiResponse<string>.Ok("ok", "Abono registrado"));
     }
 
+    // Vincula una orden de compra a la orden en espera de repuesto.
+    [HttpPost("{id:guid}/purchase-order")]
+    [RequirePermission("services:write")]
+    public async Task<IActionResult> LinkPurchaseOrder(Guid id, LinkPurchaseOrderRequest request)
+    {
+        await _mediator.Send(new LinkPurchaseOrderCommand(id, request.PurchaseOrderId));
+
+        return Ok(ApiResponse<string>.Ok("ok", "Orden de compra vinculada"));
+    }
+
+    // Reingreso por garantía: crea una orden nueva vinculada a la original.
+    [HttpPost("{id:guid}/warranty-reentry")]
+    [RequirePermission("services:write")]
+    public async Task<IActionResult> WarrantyReentry(Guid id, CreateWarrantyReentryRequest request)
+    {
+        var newOrderId = await _mediator.Send(new CreateWarrantyReentryCommand(id, request.ReportedProblem));
+
+        return Ok(ApiResponse<Guid>.Ok(newOrderId, "Reingreso por garantía creado"));
+    }
+
+    // Cancela la orden. Si tiene abonos registrados, exige los reembolsos.
+    [HttpPost("{id:guid}/cancel")]
+    [RequirePermission("services:write")]
+    public async Task<IActionResult> Cancel(Guid id, CancelServiceOrderRequest request)
+    {
+        var refunds = (request.Refunds ?? new())
+            .Select(r => new ServiceRefundInput(r.Method, r.Amount, r.Note))
+            .ToList();
+
+        await _mediator.Send(new CancelServiceOrderCommand(id, request.Reason, refunds));
+
+        return Ok(ApiResponse<string>.Ok("ok", "Orden cancelada"));
+    }
+
     // Entrega y cobra: genera la venta y la factura, descuenta stock de repuestos.
     [HttpPost("{id:guid}/deliver")]
     [RequirePermission("services:deliver")]
@@ -257,7 +300,7 @@ public class ServiceOrdersController : ControllerBase
             .Select(p => new ServiceDeliverPayment(p.Method, p.Amount, p.AmountTendered))
             .ToList();
 
-        var result = await _mediator.Send(new DeliverServiceOrderCommand(id, payments, request.Note));
+        var result = await _mediator.Send(new DeliverServiceOrderCommand(id, payments, request.Note, request.WarrantyDays));
 
         return Ok(ApiResponse<DeliverServiceOrderResult>.Ok(result, "Orden entregada"));
     }

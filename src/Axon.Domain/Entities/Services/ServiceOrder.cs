@@ -11,6 +11,7 @@ public class ServiceOrder
     private readonly List<ServiceInspectionPoint> _inspectionPoints = new();
     private readonly List<ServiceOrderStatusHistory> _history = new();
     private readonly List<ServiceOrderPayment> _payments = new();
+    private readonly List<ServiceOrderRefund> _refunds = new();
 
     // Transiciones válidas desde cada estado. "Entregado" NO está aquí: se llega
     // por Deliver() (genera la venta), no por ChangeStatus().
@@ -74,6 +75,16 @@ public class ServiceOrder
     public string? RejectionReason { get; private set; }
     public string? CancelReason { get; private set; }
 
+    // Observaciones del técnico sobre el trabajo realizado.
+    public string? TechnicianNotes { get; private set; }
+
+    // Garantía y reingreso: días de garantía post-entrega y orden origen.
+    public int? WarrantyDays { get; private set; }
+    public Guid? LinkedOrderId { get; private set; }
+
+    // Orden de compra vinculada (repuesto en espera).
+    public Guid? PurchaseOrderId { get; private set; }
+
     public Guid CreatedBy { get; private set; }
     public DateTime CreatedAt { get; private set; }
     public DateTime? UpdatedAt { get; private set; }
@@ -87,9 +98,11 @@ public class ServiceOrder
     public IReadOnlyList<ServiceInspectionPoint> InspectionPoints => _inspectionPoints;
     public IReadOnlyList<ServiceOrderStatusHistory> History => _history;
     public IReadOnlyList<ServiceOrderPayment> Payments => _payments;
+    public IReadOnlyList<ServiceOrderRefund> Refunds => _refunds;
 
     // Abonos acumulados y saldo pendiente (puede ser negativo si se abonó de más).
     public decimal TotalPaid => _payments.Sum(p => p.Amount);
+    public decimal TotalRefunded => _refunds.Sum(r => r.Amount);
     public decimal BalanceDue => Total - TotalPaid;
 
     private ServiceOrder()
@@ -173,6 +186,13 @@ public class ServiceOrder
         }
 
         Diagnosis = diagnosis.Trim();
+        Touch();
+    }
+
+    public void SetTechnicianNotes(string? technicianNotes)
+    {
+        EnsureEditable();
+        TechnicianNotes = Normalize(technicianNotes);
         Touch();
     }
 
@@ -337,6 +357,12 @@ public class ServiceOrder
                     throw new DomainException("La cancelación requiere un motivo.");
                 }
 
+                if (TotalPaid > 0)
+                {
+                    throw new DomainException(
+                        "La orden tiene abonos por devolver. Usa el flujo de cancelación con reembolso.");
+                }
+
                 CancelReason = note.Trim();
                 break;
         }
@@ -347,7 +373,7 @@ public class ServiceOrder
     // Entrega: genera la venta (el handler la crea y pasa su id), descuenta stock
     // (en el handler) y deja constancia. Solo desde Listo o Rechazado (devolución
     // con posible cobro de diagnóstico).
-    public void Deliver(Guid saleId, Guid byUserId, string? note = null)
+    public void Deliver(Guid saleId, Guid byUserId, string? note = null, int? warrantyDays = null)
     {
         if (Status is not (ServiceOrderStatus.Listo or ServiceOrderStatus.Rechazado))
         {
@@ -361,7 +387,117 @@ public class ServiceOrder
 
         SaleId = saleId;
         DeliveredAt = DateTime.UtcNow;
+        if (warrantyDays is not null && warrantyDays > 0)
+        {
+            WarrantyDays = warrantyDays;
+        }
+
         ApplyTransition(ServiceOrderStatus.Entregado, byUserId, note);
+    }
+
+    public void LinkPurchaseOrder(Guid purchaseOrderId)
+    {
+        if (Status != ServiceOrderStatus.EsperaRepuesto)
+        {
+            throw new DomainException("Solo se puede vincular una OC en estado 'EsperaRepuesto'.");
+        }
+
+        PurchaseOrderId = purchaseOrderId;
+        Touch();
+    }
+
+    public void SetWarranty(int days)
+    {
+        if (days <= 0)
+        {
+            throw new DomainException("Los días de garantía deben ser mayor a cero.");
+        }
+
+        WarrantyDays = days;
+        Touch();
+    }
+
+    public bool IsWithinWarranty()
+    {
+        if (Status != ServiceOrderStatus.Entregado && Status != ServiceOrderStatus.Cerrado)
+            return false;
+        if (DeliveredAt is null || WarrantyDays is null)
+            return false;
+        return DateTime.UtcNow <= DeliveredAt.Value.AddDays(WarrantyDays.Value);
+    }
+
+    // Crea una orden de reingreso por garantía, vinculada a esta orden.
+    public static ServiceOrder CreateWarrantyReentry(
+        ServiceOrder originalOrder,
+        long sequenceNumber,
+        Guid createdBy,
+        string reportedProblem)
+    {
+        if (originalOrder.Status is not (ServiceOrderStatus.Entregado or ServiceOrderStatus.Cerrado))
+        {
+            throw new DomainException("Solo se puede reingresar una orden que fue entregada o cerrada.");
+        }
+
+        if (!originalOrder.IsWithinWarranty())
+        {
+            throw new DomainException("La garantía de la orden original ha expirado.");
+        }
+
+        var order = Create(
+            sequenceNumber, createdBy, reportedProblem,
+            originalOrder.CustomerName,
+            customerId: originalOrder.CustomerId,
+            customerEmail: originalOrder.CustomerEmail,
+            customerPhone: originalOrder.CustomerPhone,
+            equipmentType: originalOrder.EquipmentType,
+            equipmentBrand: originalOrder.EquipmentBrand,
+            equipmentModel: originalOrder.EquipmentModel,
+            equipmentSerial: originalOrder.EquipmentSerial,
+            receivedAccessories: originalOrder.ReceivedAccessories,
+            unlockCode: originalOrder.UnlockCode,
+            inspectionPoints: originalOrder.EquipmentType is not null && InspectionTemplates.IsKnownType(originalOrder.EquipmentType)
+                ? InspectionTemplates.PointsFor(originalOrder.EquipmentType)
+                : null);
+
+        order.LinkedOrderId = originalOrder.Id;
+
+        return order;
+    }
+
+    // Cancelación con reembolso: para órdenes que ya tienen abonos registrados.
+    // La suma de los reembolsos debe cubrir exactamente el TotalPaid.
+    public void Cancel(Guid byUserId, string reason, IReadOnlyList<ServiceOrderRefund> refunds)
+    {
+        EnsureTransitionAllowed(ServiceOrderStatus.Cancelado);
+
+        if (string.IsNullOrWhiteSpace(reason))
+        {
+            throw new DomainException("La cancelación requiere un motivo.");
+        }
+
+        if (TotalPaid > 0)
+        {
+            if (refunds.Count == 0)
+            {
+                throw new DomainException(
+                    $"La orden tiene abonos por ${TotalPaid:N0}. Debes especificar cómo se devuelven.");
+            }
+
+            var totalRefund = refunds.Sum(r => r.Amount);
+            if (Math.Abs(totalRefund - TotalPaid) > 0.01m)
+            {
+                throw new DomainException(
+                    $"Los reembolsos ({totalRefund:N0}) no cubren los abonos ({TotalPaid:N0}).");
+            }
+
+            foreach (var refund in refunds)
+            {
+                _refunds.Add(refund);
+            }
+        }
+
+        CancelReason = reason.Trim();
+        ApplyTransition(ServiceOrderStatus.Cancelado, byUserId, reason);
     }
 
     public bool CanTransitionTo(ServiceOrderStatus toStatus) =>

@@ -54,6 +54,13 @@ public record ServiceOrderPaymentDto(
     string? Note,
     DateTime CreatedAt);
 
+public record ServiceOrderRefundDto(
+    Guid Id,
+    string Method,
+    decimal Amount,
+    string? Note,
+    DateTime CreatedAt);
+
 public record ServiceOrderDetailDto(
     Guid Id,
     string OrderNumber,
@@ -75,9 +82,17 @@ public record ServiceOrderDetailDto(
     decimal TotalPaid,
     decimal BalanceDue,
     IReadOnlyList<ServiceOrderPaymentDto> Payments,
+    IReadOnlyList<ServiceOrderRefundDto> Refunds,
+    decimal TotalRefunded,
     IReadOnlyList<ServiceOrderInspectionDto> Inspection,
     Guid? SaleId,
+    Guid? PurchaseOrderId,
     string? RejectionReason,
     string? CancelReason,
+    string? TechnicianNotes,
+    int? WarrantyDays,
+    DateTime? WarrantyExpiresAt,
+    Guid? LinkedOrderId,
+    string? LinkedOrderNumber,
     IReadOnlyList<string> AllowedTransitions,
     DateTime CreatedAt);

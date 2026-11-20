@@ -1,3 +1,4 @@
+using Axon.Domain.Entities.Sales;
 using Axon.Domain.Entities.Services;
 using Axon.Domain.Exceptions;
 
@@ -255,5 +256,153 @@ public class ServiceOrderTests
 
         Assert.Throws<DomainException>(() =>
             orden.RecordInspectionIngreso("no-existe", InspectionResult.Correcto, null));
+    }
+
+    [Fact]
+    public void Cancelar_ConAbonos_SinReembolso_Lanza()
+    {
+        var orden = NuevaOrden();
+        var user = Guid.NewGuid();
+        orden.AddItem(Mano(orden.Id, 50000));
+        var payment = ServiceOrderPayment.Create(orden.Id, PaymentMethod.Cash, 20000, null, user);
+        orden.RegisterPayment(payment);
+
+        Assert.Throws<DomainException>(() =>
+            orden.ChangeStatus(ServiceOrderStatus.Cancelado, user, "Cliente no volvió"));
+    }
+
+    [Fact]
+    public void Cancel_ConAbonos_YReembolso_Funciona()
+    {
+        var orden = NuevaOrden();
+        var user = Guid.NewGuid();
+        orden.AddItem(Mano(orden.Id, 50000));
+        var payment = ServiceOrderPayment.Create(orden.Id, PaymentMethod.Cash, 20000, null, user);
+        orden.RegisterPayment(payment);
+
+        var refund = ServiceOrderRefund.Create(orden.Id, PaymentMethod.Cash, 20000, "Devolución", user);
+        orden.Cancel(user, "Cliente no quiere el servicio", new[] { refund });
+
+        Assert.Equal(ServiceOrderStatus.Cancelado, orden.Status);
+        Assert.Equal("Cliente no quiere el servicio", orden.CancelReason);
+        Assert.Single(orden.Refunds);
+        Assert.Equal(20000m, orden.TotalRefunded);
+    }
+
+    [Fact]
+    public void Cancel_SinAbonos_FuncionaSinReembolsos()
+    {
+        var orden = NuevaOrden();
+        var user = Guid.NewGuid();
+
+        orden.Cancel(user, "Cliente desistió", Array.Empty<ServiceOrderRefund>());
+
+        Assert.Equal(ServiceOrderStatus.Cancelado, orden.Status);
+        Assert.Empty(orden.Refunds);
+    }
+
+    [Fact]
+    public void Cancel_ReembolsoNoCubreAbono_Lanza()
+    {
+        var orden = NuevaOrden();
+        var user = Guid.NewGuid();
+        orden.AddItem(Mano(orden.Id, 50000));
+        var payment = ServiceOrderPayment.Create(orden.Id, PaymentMethod.Cash, 30000, null, user);
+        orden.RegisterPayment(payment);
+
+        var refund = ServiceOrderRefund.Create(orden.Id, PaymentMethod.Cash, 10000, null, user);
+
+        Assert.Throws<DomainException>(() =>
+            orden.Cancel(user, "Cancelar", new[] { refund }));
+    }
+
+    [Fact]
+    public void Deliver_ConGarantia_GuardaDias()
+    {
+        var orden = NuevaOrden();
+        var user = Guid.NewGuid();
+        orden.AddItem(Mano(orden.Id));
+        orden.ChangeStatus(ServiceOrderStatus.EnDiagnostico, user);
+        orden.SetDiagnosis("ok");
+        orden.ChangeStatus(ServiceOrderStatus.Cotizado, user);
+        orden.ChangeStatus(ServiceOrderStatus.Aprobado, user);
+        orden.ChangeStatus(ServiceOrderStatus.EnReparacion, user);
+        orden.ChangeStatus(ServiceOrderStatus.Listo, user);
+
+        orden.Deliver(Guid.NewGuid(), user, warrantyDays: 30);
+
+        Assert.Equal(30, orden.WarrantyDays);
+        Assert.True(orden.IsWithinWarranty());
+    }
+
+    [Fact]
+    public void CreateWarrantyReentry_DentroDeGarantia_CreaOrdenVinculada()
+    {
+        var original = NuevaOrden();
+        var user = Guid.NewGuid();
+        original.AddItem(Mano(original.Id));
+        original.ChangeStatus(ServiceOrderStatus.EnDiagnostico, user);
+        original.SetDiagnosis("ok");
+        original.ChangeStatus(ServiceOrderStatus.Cotizado, user);
+        original.ChangeStatus(ServiceOrderStatus.Aprobado, user);
+        original.ChangeStatus(ServiceOrderStatus.EnReparacion, user);
+        original.ChangeStatus(ServiceOrderStatus.Listo, user);
+        original.Deliver(Guid.NewGuid(), user, warrantyDays: 90);
+
+        var reentry = ServiceOrder.CreateWarrantyReentry(original, 999, user, "Falló de nuevo");
+
+        Assert.Equal("OS-000999", reentry.OrderNumber);
+        Assert.Equal(original.Id, reentry.LinkedOrderId);
+        Assert.Equal(original.CustomerName, reentry.CustomerName);
+        Assert.Equal(original.EquipmentSerial, reentry.EquipmentSerial);
+        Assert.Equal(ServiceOrderStatus.Recibido, reentry.Status);
+    }
+
+    [Fact]
+    public void CreateWarrantyReentry_SinGarantia_Lanza()
+    {
+        var original = NuevaOrden();
+        var user = Guid.NewGuid();
+        original.AddItem(Mano(original.Id));
+        original.ChangeStatus(ServiceOrderStatus.EnDiagnostico, user);
+        original.SetDiagnosis("ok");
+        original.ChangeStatus(ServiceOrderStatus.Cotizado, user);
+        original.ChangeStatus(ServiceOrderStatus.Aprobado, user);
+        original.ChangeStatus(ServiceOrderStatus.EnReparacion, user);
+        original.ChangeStatus(ServiceOrderStatus.Listo, user);
+        original.Deliver(Guid.NewGuid(), user);
+
+        Assert.Throws<DomainException>(() =>
+            ServiceOrder.CreateWarrantyReentry(original, 999, user, "Falló"));
+    }
+
+    [Fact]
+    public void SetTechnicianNotes_RegistraYPermiteNull()
+    {
+        var orden = NuevaOrden();
+
+        orden.SetTechnicianNotes("Se cambió el módulo de pantalla AMOLED completo.");
+        Assert.Equal("Se cambió el módulo de pantalla AMOLED completo.", orden.TechnicianNotes);
+
+        orden.SetTechnicianNotes(null);
+        Assert.Null(orden.TechnicianNotes);
+    }
+
+    [Fact]
+    public void SetTechnicianNotes_NoPermitidaSiEntregada()
+    {
+        var user = Guid.NewGuid();
+        var orden = NuevaOrden();
+        orden.AddItem(Mano(orden.Id));
+        orden.ChangeStatus(ServiceOrderStatus.EnDiagnostico, user);
+        orden.SetDiagnosis("ok");
+        orden.ChangeStatus(ServiceOrderStatus.Cotizado, user);
+        orden.ChangeStatus(ServiceOrderStatus.Aprobado, user);
+        orden.ChangeStatus(ServiceOrderStatus.EnReparacion, user);
+        orden.ChangeStatus(ServiceOrderStatus.Listo, user);
+        orden.Deliver(Guid.NewGuid(), user);
+
+        Assert.Throws<DomainException>(() =>
+            orden.SetTechnicianNotes("Notas tardías"));
     }
 }
