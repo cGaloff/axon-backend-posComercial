@@ -81,7 +81,7 @@ public class ServiceOrderHandlersTests
         db.ServiceOrders.AddRange(recibida, cancelada);
         await db.SaveChangesAsync();
 
-        var handler = new GetServiceOrdersQueryHandler(db);
+        var handler = new GetServiceOrdersQueryHandler(db, new FakeCurrentUserContext());
         var result = await handler.Handle(
             new GetServiceOrdersQuery(Status: ServiceOrderStatus.Recibido), CancellationToken.None);
 
@@ -100,7 +100,7 @@ public class ServiceOrderHandlersTests
         db.ServiceOrders.Add(order);
         await db.SaveChangesAsync();
 
-        var handler = new GetServiceOrderByIdQueryHandler(db);
+        var handler = new GetServiceOrderByIdQueryHandler(db, new FakeCurrentUserContext());
         var dto = await handler.Handle(new GetServiceOrderByIdQuery(order.Id), CancellationToken.None);
 
         Assert.Equal("Recibido", dto.Status);

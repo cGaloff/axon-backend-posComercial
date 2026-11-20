@@ -1,5 +1,6 @@
 using Axon.Application.Interfaces;
 using Axon.Domain.Entities.Services;
+using Axon.Domain.Interfaces;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
@@ -7,8 +8,6 @@ namespace Axon.Application.Services.Orders.Queries;
 
 public record ServiceOrderStatusCountDto(string Status, int Count);
 
-// Resumen para el tablero: cuántas órdenes hay en cada estado, cuántas están
-// vencidas (fecha prometida pasada y aún sin entregar) y el total abierto.
 public record ServiceOrdersSummaryDto(
     IReadOnlyList<ServiceOrderStatusCountDto> ByStatus,
     int Overdue,
@@ -19,23 +18,30 @@ public record GetServiceOrdersSummaryQuery : IRequest<ServiceOrdersSummaryDto>;
 public class GetServiceOrdersSummaryQueryHandler
     : IRequestHandler<GetServiceOrdersSummaryQuery, ServiceOrdersSummaryDto>
 {
-    // Estados "cerrados": no cuentan como trabajo abierto ni pueden estar vencidos.
+    private const string TechnicianRole = "Técnico";
+
     private static readonly ServiceOrderStatus[] ClosedStatuses =
     {
         ServiceOrderStatus.Entregado, ServiceOrderStatus.Cerrado, ServiceOrderStatus.Cancelado
     };
 
     private readonly IApplicationDbContext _dbContext;
+    private readonly ICurrentUserContext _currentUser;
 
-    public GetServiceOrdersSummaryQueryHandler(IApplicationDbContext dbContext)
+    public GetServiceOrdersSummaryQueryHandler(IApplicationDbContext dbContext, ICurrentUserContext currentUser)
     {
         _dbContext = dbContext;
+        _currentUser = currentUser;
     }
 
     public async Task<ServiceOrdersSummaryDto> Handle(GetServiceOrdersSummaryQuery request, CancellationToken cancellationToken)
     {
-        var counts = await _dbContext.ServiceOrders
-            .AsNoTracking()
+        var baseQuery = _dbContext.ServiceOrders.AsNoTracking();
+
+        if (_currentUser.IsInRole(TechnicianRole))
+            baseQuery = baseQuery.Where(o => o.AssignedUserId == _currentUser.UserId);
+
+        var counts = await baseQuery
             .GroupBy(o => o.Status)
             .Select(g => new { Status = g.Key, Count = g.Count() })
             .ToListAsync(cancellationToken);
@@ -53,8 +59,7 @@ public class GetServiceOrdersSummaryQueryHandler
             .Sum(c => c.Count);
 
         var now = DateTime.UtcNow;
-        var overdue = await _dbContext.ServiceOrders
-            .AsNoTracking()
+        var overdue = await baseQuery
             .CountAsync(o => o.PromisedAt != null
                 && o.PromisedAt < now
                 && !ClosedStatuses.Contains(o.Status), cancellationToken);

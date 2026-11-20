@@ -2,6 +2,7 @@ using Axon.Application.Common.Models;
 using Axon.Application.Interfaces;
 using Axon.Application.Reports;
 using Axon.Domain.Entities.Services;
+using Axon.Domain.Interfaces;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
@@ -10,16 +11,25 @@ namespace Axon.Application.Services.Orders.Queries;
 public class GetServiceOrdersQueryHandler
     : IRequestHandler<GetServiceOrdersQuery, PagedResult<ServiceOrderListItemDto>>
 {
-    private readonly IApplicationDbContext _dbContext;
+    private const string TechnicianRole = "Técnico";
 
-    public GetServiceOrdersQueryHandler(IApplicationDbContext dbContext)
+    private readonly IApplicationDbContext _dbContext;
+    private readonly ICurrentUserContext _currentUser;
+
+    public GetServiceOrdersQueryHandler(IApplicationDbContext dbContext, ICurrentUserContext currentUser)
     {
         _dbContext = dbContext;
+        _currentUser = currentUser;
     }
 
     public async Task<PagedResult<ServiceOrderListItemDto>> Handle(GetServiceOrdersQuery request, CancellationToken cancellationToken)
     {
         var query = _dbContext.ServiceOrders.AsNoTracking();
+
+        if (_currentUser.IsInRole(TechnicianRole))
+        {
+            query = query.Where(o => o.AssignedUserId == _currentUser.UserId);
+        }
 
         if (request.Status.HasValue)
         {

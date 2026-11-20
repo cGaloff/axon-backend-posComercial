@@ -40,7 +40,8 @@ inserted_permissions AS (
         (gen_random_uuid(), 'services', 'read'),
         (gen_random_uuid(), 'services', 'write'),
         (gen_random_uuid(), 'services', 'approve'),
-        (gen_random_uuid(), 'services', 'deliver')
+        (gen_random_uuid(), 'services', 'deliver'),
+        (gen_random_uuid(), 'services', 'reports')
     RETURNING id, module, action
 )
 -- Nota sobre 'sales:void' (anular/devolver ventas, Matriz de Roles y Permisos

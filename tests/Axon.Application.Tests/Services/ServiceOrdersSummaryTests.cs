@@ -22,7 +22,7 @@ public class ServiceOrdersSummaryTests
         db.ServiceOrders.Add(cancelada);
         await db.SaveChangesAsync();
 
-        var handler = new GetServiceOrdersSummaryQueryHandler(db);
+        var handler = new GetServiceOrdersSummaryQueryHandler(db, new FakeCurrentUserContext());
         var summary = await handler.Handle(new GetServiceOrdersSummaryQuery(), CancellationToken.None);
 
         Assert.Equal(1, summary.Overdue);
@@ -41,10 +41,99 @@ public class ServiceOrdersSummaryTests
         db.ServiceOrders.Add(ServiceOrder.Create(2, user, "b", "Vencida", promisedAt: DateTime.UtcNow.AddDays(-1)));
         await db.SaveChangesAsync();
 
-        var handler = new GetServiceOrdersQueryHandler(db);
+        var handler = new GetServiceOrdersQueryHandler(db, new FakeCurrentUserContext());
         var result = await handler.Handle(new GetServiceOrdersQuery(Overdue: true), CancellationToken.None);
 
         Assert.Equal(1, result.TotalCount);
         Assert.Equal("Vencida", result.Items.Single().CustomerName);
+    }
+
+    [Fact]
+    public async Task Tecnico_SoloVeSusOrdenes_EnListado()
+    {
+        await using var db = TestDbContextFactory.Create();
+        var tecnicoId = Guid.NewGuid();
+        var otroId = Guid.NewGuid();
+
+        var propia = ServiceOrder.Create(1, tecnicoId, "a", "MiCliente");
+        propia.AssignTechnician(tecnicoId);
+        db.ServiceOrders.Add(propia);
+
+        var ajena = ServiceOrder.Create(2, otroId, "b", "OtroCliente");
+        ajena.AssignTechnician(otroId);
+        db.ServiceOrders.Add(ajena);
+        await db.SaveChangesAsync();
+
+        var user = new FakeCurrentUserContext { UserId = tecnicoId, Role = "Técnico" };
+        var handler = new GetServiceOrdersQueryHandler(db, user);
+        var result = await handler.Handle(new GetServiceOrdersQuery(), CancellationToken.None);
+
+        Assert.Equal(1, result.TotalCount);
+        Assert.Equal("MiCliente", result.Items.Single().CustomerName);
+    }
+
+    [Fact]
+    public async Task Tecnico_SoloVeSusOrdenes_EnSummary()
+    {
+        await using var db = TestDbContextFactory.Create();
+        var tecnicoId = Guid.NewGuid();
+        var otroId = Guid.NewGuid();
+
+        var propia = ServiceOrder.Create(1, tecnicoId, "a", "A");
+        propia.AssignTechnician(tecnicoId);
+        db.ServiceOrders.Add(propia);
+
+        var ajena = ServiceOrder.Create(2, otroId, "b", "B");
+        ajena.AssignTechnician(otroId);
+        db.ServiceOrders.Add(ajena);
+        await db.SaveChangesAsync();
+
+        var user = new FakeCurrentUserContext { UserId = tecnicoId, Role = "Técnico" };
+        var handler = new GetServiceOrdersSummaryQueryHandler(db, user);
+        var summary = await handler.Handle(new GetServiceOrdersSummaryQuery(), CancellationToken.None);
+
+        Assert.Equal(1, summary.OpenTotal);
+    }
+
+    [Fact]
+    public async Task Tecnico_NoAccedeOrdenAjena_EnDetalle()
+    {
+        await using var db = TestDbContextFactory.Create();
+        var tecnicoId = Guid.NewGuid();
+        var otroId = Guid.NewGuid();
+
+        var ajena = ServiceOrder.Create(1, otroId, "a", "OtroCliente");
+        ajena.AssignTechnician(otroId);
+        db.ServiceOrders.Add(ajena);
+        await db.SaveChangesAsync();
+
+        var user = new FakeCurrentUserContext { UserId = tecnicoId, Role = "Técnico" };
+        var handler = new GetServiceOrderByIdQueryHandler(db, user);
+
+        await Assert.ThrowsAsync<Axon.Domain.Exceptions.DomainException>(
+            () => handler.Handle(new GetServiceOrderByIdQuery(ajena.Id), CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task Admin_VeTodasLasOrdenes()
+    {
+        await using var db = TestDbContextFactory.Create();
+        var tecnicoId = Guid.NewGuid();
+        var otroId = Guid.NewGuid();
+
+        var o1 = ServiceOrder.Create(1, tecnicoId, "a", "A");
+        o1.AssignTechnician(tecnicoId);
+        db.ServiceOrders.Add(o1);
+
+        var o2 = ServiceOrder.Create(2, otroId, "b", "B");
+        o2.AssignTechnician(otroId);
+        db.ServiceOrders.Add(o2);
+        await db.SaveChangesAsync();
+
+        var admin = new FakeCurrentUserContext { Role = "Administrador" };
+        var handler = new GetServiceOrdersQueryHandler(db, admin);
+        var result = await handler.Handle(new GetServiceOrdersQuery(), CancellationToken.None);
+
+        Assert.Equal(2, result.TotalCount);
     }
 }
