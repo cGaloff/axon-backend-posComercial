@@ -86,7 +86,21 @@ public class InventoryController : ControllerBase
             request.UnitId,
             request.Attributes,
             request.Taxes?.Select(t => new ProductTaxRequest(t.TaxTypeId, t.Percentage)).ToList(),
-            request.InitialStock);
+            request.InitialStock,
+            request.Reference,
+            request.SupplierId,
+            request.Custom1,
+            request.Custom2,
+            request.IsPackaged,
+            request.IsInternal,
+            request.CommissionPercentage,
+            request.Shelf,
+            request.ShelfRow,
+            request.DiscountPrice,
+            request.DiscountPercentage,
+            request.DiscountPrice2,
+            request.IsInfiniteStock,
+            request.ExpirationDate);
 
         var id = await _mediator.Send(command);
 
@@ -112,7 +126,21 @@ public class InventoryController : ControllerBase
                 p.UnitId,
                 p.Attributes,
                 p.Taxes?.Select(t => new ProductTaxRequest(t.TaxTypeId, t.Percentage)).ToList(),
-                p.InitialStock))
+                p.InitialStock,
+                p.Reference,
+                p.SupplierId,
+                p.Custom1,
+                p.Custom2,
+                p.IsPackaged,
+                p.IsInternal,
+                p.CommissionPercentage,
+                p.Shelf,
+                p.ShelfRow,
+                p.DiscountPrice,
+                p.DiscountPercentage,
+                p.DiscountPrice2,
+                p.IsInfiniteStock,
+                p.ExpirationDate))
                 .ToList());
 
         var result = await _mediator.Send(command);
@@ -192,7 +220,21 @@ public class InventoryController : ControllerBase
             request.CategoryId,
             request.UnitId,
             request.Attributes,
-            request.Taxes?.Select(t => new ProductTaxRequest(t.TaxTypeId, t.Percentage)).ToList());
+            request.Taxes?.Select(t => new ProductTaxRequest(t.TaxTypeId, t.Percentage)).ToList(),
+            request.Reference,
+            request.SupplierId,
+            request.Custom1,
+            request.Custom2,
+            request.IsPackaged,
+            request.IsInternal,
+            request.CommissionPercentage,
+            request.Shelf,
+            request.ShelfRow,
+            request.DiscountPrice,
+            request.DiscountPercentage,
+            request.DiscountPrice2,
+            request.IsInfiniteStock,
+            request.ExpirationDate);
 
         await _mediator.Send(command);
 

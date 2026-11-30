@@ -24,10 +24,22 @@ public class GetServiceOrderHistoryQueryHandler : IRequestHandler<GetServiceOrde
             .FirstOrDefaultAsync(o => o.Id == request.OrderId, cancellationToken)
             ?? throw new DomainException("Orden de servicio no encontrada.");
 
+        var userIds = order.History.Select(h => h.ChangedByUserId).Distinct().ToList();
+        var userNames = await _dbContext.Users
+            .AsNoTracking()
+            .Where(u => userIds.Contains(u.Id))
+            .Select(u => new { u.Id, u.FullName })
+            .ToDictionaryAsync(u => u.Id, u => u.FullName, cancellationToken);
+
         return order.History
             .OrderBy(h => h.CreatedAt)
             .Select(h => new ServiceOrderHistoryDto(
-                h.FromStatus?.ToString(), h.ToStatus.ToString(), h.ChangedByUserId, h.Note, h.CreatedAt))
+                h.FromStatus?.ToString(),
+                h.ToStatus.ToString(),
+                h.ChangedByUserId,
+                userNames.GetValueOrDefault(h.ChangedByUserId, "Usuario"),
+                h.Note,
+                h.CreatedAt))
             .ToList();
     }
 }

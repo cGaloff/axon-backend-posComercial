@@ -18,7 +18,21 @@ public record ProductDto(
     Dictionary<string, JsonElement> Attributes,
     bool IsLowStock,
     bool IsActive,
-    List<ProductTaxDto> Taxes);
+    List<ProductTaxDto> Taxes,
+    string? Reference,
+    string? Custom1,
+    string? Custom2,
+    bool IsPackaged,
+    bool IsInternal,
+    decimal? CommissionPercentage,
+    string? Shelf,
+    string? ShelfRow,
+    Guid? SupplierId,
+    decimal? DiscountPrice,
+    decimal? DiscountPercentage,
+    decimal? DiscountPrice2,
+    bool IsInfiniteStock,
+    DateOnly? ExpirationDate);
 
 // Code es el valor del enum fijo (TaxCode, ver GetTaxTypesQuery) para que el
 // frontend pueda identificar/interpretar el impuesto (p. ej. saber que es IVA

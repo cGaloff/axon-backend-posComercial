@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Reflection;
 using Axon.Domain.Entities;
 using Axon.Domain.Entities.Sales;
@@ -30,6 +31,7 @@ public class PdfService : IPdfService
     private static readonly string DashedLine = string.Join(" ", Enumerable.Repeat("-", 21));
 
     private static readonly TimeZoneInfo ColombiaTimeZone = ResolveColombiaTimeZone();
+    private static readonly CultureInfo CopCulture = new("es-CO");
 
     static PdfService()
     {
@@ -193,8 +195,8 @@ public class PdfService : IPdfService
                 {
                     table.Cell().PaddingTop(1, Unit.Millimetre).AlignCenter().Text(item.Quantity.ToString());
                     table.Cell().PaddingTop(1, Unit.Millimetre).Text(item.ProductName);
-                    table.Cell().PaddingTop(1, Unit.Millimetre).AlignRight().Text(item.UnitPrice.ToString("N0"));
-                    table.Cell().PaddingTop(1, Unit.Millimetre).AlignRight().Text(item.Subtotal.ToString("N0"));
+                    table.Cell().PaddingTop(1, Unit.Millimetre).AlignRight().Text(item.UnitPrice.ToString("N0", CopCulture));
+                    table.Cell().PaddingTop(1, Unit.Millimetre).AlignRight().Text(item.Subtotal.ToString("N0", CopCulture));
 
                     // El monto de cada impuesto/descuento queda alineado bajo la
                     // columna TOTAL (no como un solo texto suelto) para que los
@@ -206,7 +208,7 @@ public class PdfService : IPdfService
                     {
                         table.Cell();
                         table.Cell().ColumnSpan(2).Text($"{tax.TaxTypeName} {tax.Percentage:0.####}%").FontSize(7).FontColor(Colors.Grey.Darken2);
-                        table.Cell().AlignRight().Text(tax.Amount.ToString("N0")).FontSize(7).FontColor(Colors.Grey.Darken2);
+                        table.Cell().AlignRight().Text(tax.Amount.ToString("N0", CopCulture)).FontSize(7).FontColor(Colors.Grey.Darken2);
                     }
 
                     if (item.Discount > 0)
@@ -220,7 +222,7 @@ public class PdfService : IPdfService
 
                         table.Cell();
                         table.Cell().ColumnSpan(2).Text(discountLabel).FontSize(7).FontColor(Colors.Grey.Darken2);
-                        table.Cell().AlignRight().Text($"-{item.Discount:N0}").FontSize(7).FontColor(Colors.Grey.Darken2);
+                        table.Cell().AlignRight().Text($"-{item.Discount.ToString("N0", CopCulture)}").FontSize(7).FontColor(Colors.Grey.Darken2);
                     }
                 }
             });
@@ -256,7 +258,7 @@ public class PdfService : IPdfService
                 column.Item().Row(row =>
                 {
                     var labelText = row.RelativeItem(51).Text(label).FontSize(bold ? 10 : 8);
-                    var amountText = row.RelativeItem(19).AlignRight().Text(amount.ToString("N0")).FontSize(bold ? 10 : 8);
+                    var amountText = row.RelativeItem(19).AlignRight().Text(amount.ToString("N0", CopCulture)).FontSize(bold ? 10 : 8);
 
                     if (bold)
                     {
@@ -302,7 +304,7 @@ public class PdfService : IPdfService
                 column.Item().PaddingTop(1, Unit.Millimetre).Row(row =>
                 {
                     row.RelativeItem(51).Text($"Forma de Pago: {DescribePaymentMethod(payment.Method)}");
-                    row.RelativeItem(19).AlignRight().Text(payment.Amount.ToString("N0"));
+                    row.RelativeItem(19).AlignRight().Text(payment.Amount.ToString("N0", CopCulture));
                 });
 
                 if (payment.Method == PaymentMethod.Cash)
@@ -310,12 +312,12 @@ public class PdfService : IPdfService
                     column.Item().Row(row =>
                     {
                         row.RelativeItem(51).Text("  Recibido:").FontSize(7).FontColor(Colors.Grey.Darken2);
-                        row.RelativeItem(19).AlignRight().Text((payment.AmountTendered ?? payment.Amount).ToString("N0")).FontSize(7).FontColor(Colors.Grey.Darken2);
+                        row.RelativeItem(19).AlignRight().Text((payment.AmountTendered ?? payment.Amount).ToString("N0", CopCulture)).FontSize(7).FontColor(Colors.Grey.Darken2);
                     });
                     column.Item().Row(row =>
                     {
                         row.RelativeItem(51).Text("  Cambio:").FontSize(7).FontColor(Colors.Grey.Darken2);
-                        row.RelativeItem(19).AlignRight().Text((payment.Change ?? 0m).ToString("N0")).FontSize(7).FontColor(Colors.Grey.Darken2);
+                        row.RelativeItem(19).AlignRight().Text((payment.Change ?? 0m).ToString("N0", CopCulture)).FontSize(7).FontColor(Colors.Grey.Darken2);
                     });
                 }
             }
@@ -371,7 +373,7 @@ public class PdfService : IPdfService
                 void Row(string label, decimal amount)
                 {
                     table.Cell().PaddingTop(1, Unit.Millimetre).Text(label);
-                    table.Cell().PaddingTop(1, Unit.Millimetre).AlignRight().Text(amount.ToString("N0"));
+                    table.Cell().PaddingTop(1, Unit.Millimetre).AlignRight().Text(amount.ToString("N0", CopCulture));
                 }
 
                 Row("IVA 19%", iva19);
@@ -567,12 +569,12 @@ public class PdfService : IPdfService
                                 {
                                     table.Cell().Text(item.Description).FontSize(8);
                                     table.Cell().AlignRight().Text(item.Quantity.ToString()).FontSize(8);
-                                    table.Cell().AlignRight().Text(item.LineTotal.ToString("N0")).FontSize(8);
+                                    table.Cell().AlignRight().Text(item.LineTotal.ToString("N0", CopCulture)).FontSize(8);
                                 }
                             });
                         });
 
-                        col.Item().AlignRight().Text($"Total: ${order.Total.ToString("N0")}").Bold().FontSize(11);
+                        col.Item().AlignRight().Text($"Total: ${order.Total.ToString("N0", CopCulture)}").Bold().FontSize(11);
                     }
                 });
 

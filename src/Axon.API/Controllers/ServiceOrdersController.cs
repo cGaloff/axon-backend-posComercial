@@ -77,7 +77,7 @@ public class ServiceOrdersController : ControllerBase
     }
 
     [HttpGet("technicians")]
-    [RequirePermission("services:write")]
+    [RequirePermission("services:read")]
     public async Task<IActionResult> GetTechnicians()
     {
         var result = await _mediator.Send(new GetAssignableTechniciansQuery());
@@ -124,7 +124,7 @@ public class ServiceOrdersController : ControllerBase
 
         await _mediator.Send(new UpdateServiceOrderCommand(
             id, request.CustomerName, request.CustomerEmail, request.CustomerPhone,
-            equipment, request.ServiceAddress, request.Notes, request.PromisedAt));
+            equipment, request.ServiceAddress, request.Notes, request.PromisedAt, request.ReportedProblem));
 
         return Ok(ApiResponse<string>.Ok("ok", "Orden actualizada"));
     }

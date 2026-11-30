@@ -106,7 +106,7 @@ public class DeliverServiceOrderCommandHandler : IRequestHandler<DeliverServiceO
             }
 
             var requested = group.Sum(i => i.Quantity);
-            if (product.Stock < requested)
+            if (!product.IsInfiniteStock && product.Stock < requested)
             {
                 throw new DomainException(
                     $"Stock insuficiente para {product.Name}. Disponible: {product.Stock}, requerido: {requested}.");
@@ -133,9 +133,12 @@ public class DeliverServiceOrderCommandHandler : IRequestHandler<DeliverServiceO
         {
             var description = line.Quantity > 1 ? $"{line.Description} (x{line.Quantity})" : line.Description;
             var productId = line.ItemType == ServiceOrderItemType.Part ? line.ProductId!.Value : Guid.Empty;
-            var sku = line.ItemType == ServiceOrderItemType.Part && productsById.TryGetValue(productId, out var p)
-                ? p.Sku
-                : "SERVICIO";
+            productsById.TryGetValue(productId, out var p);
+            var isPart = line.ItemType == ServiceOrderItemType.Part && p is not null;
+            var sku = isPart ? p!.Sku : "SERVICIO";
+            // Snapshot del costo del repuesto para que el reporte de rentabilidad
+            // refleje el costo real al momento de la entrega (igual que en POS).
+            var unitCost = isPart ? p!.Cost : 0m;
 
             var appliedTaxes = line.TaxRate > 0 && ivaTax is not null
                 ? new[] { (ivaTax.Id, ivaTax.Name, line.TaxRate) }
@@ -148,6 +151,7 @@ public class DeliverServiceOrderCommandHandler : IRequestHandler<DeliverServiceO
                 productSku: sku,
                 unitPrice: line.LineTotal,
                 quantity: 1,
+                unitCost: unitCost,
                 appliedTaxes: appliedTaxes);
 
             sale.AddItem(saleItem);

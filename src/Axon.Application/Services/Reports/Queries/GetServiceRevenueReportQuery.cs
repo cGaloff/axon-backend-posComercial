@@ -11,9 +11,18 @@ public record ServiceRevenueReportDto(
     decimal TotalProfit,
     int OrdersDelivered,
     int OrdersCancelled,
+    decimal TotalRevenueFromParts,
+    decimal TotalRevenueFromLabor,
     IReadOnlyList<ServiceRevenueByPeriodDto> ByPeriod);
 
-public record ServiceRevenueByPeriodDto(string Period, decimal Revenue, decimal Cost, decimal Profit, int Orders);
+public record ServiceRevenueByPeriodDto(
+    string Period,
+    decimal Revenue,
+    decimal Cost,
+    decimal Profit,
+    int Orders,
+    decimal RevenueFromParts,
+    decimal RevenueFromLabor);
 
 public record GetServiceRevenueReportQuery(DateTime From, DateTime To, string GroupBy = "month") : IRequest<ServiceRevenueReportDto>;
 
@@ -32,7 +41,18 @@ public class GetServiceRevenueReportQueryHandler : IRequestHandler<GetServiceRev
             .AsNoTracking()
             .Where(o => o.Status == ServiceOrderStatus.Entregado || o.Status == ServiceOrderStatus.Cerrado)
             .Where(o => o.DeliveredAt >= request.From && o.DeliveredAt <= request.To)
-            .Select(o => new { o.Id, o.SaleId, o.DeliveredAt })
+            .Select(o => new
+            {
+                o.Id,
+                o.SaleId,
+                o.DeliveredAt,
+                RevenueFromParts = o.Items
+                    .Where(i => i.ItemType == ServiceOrderItemType.Part)
+                    .Sum(i => (decimal?)i.LineTotal) ?? 0m,
+                RevenueFromLabor = o.Items
+                    .Where(i => i.ItemType == ServiceOrderItemType.Labor)
+                    .Sum(i => (decimal?)i.LineTotal) ?? 0m
+            })
             .ToListAsync(cancellationToken);
 
         var saleIds = delivered.Where(d => d.SaleId.HasValue).Select(d => d.SaleId!.Value).ToList();
@@ -53,6 +73,8 @@ public class GetServiceRevenueReportQueryHandler : IRequestHandler<GetServiceRev
 
         var totalRevenue = saleSummaries.Sum(s => s.Total);
         var totalCost = saleSummaries.Sum(s => s.Cost);
+        var totalRevenueFromParts = delivered.Sum(d => d.RevenueFromParts);
+        var totalRevenueFromLabor = delivered.Sum(d => d.RevenueFromLabor);
 
         var cancelled = await _dbContext.ServiceOrders
             .AsNoTracking()
@@ -76,13 +98,17 @@ public class GetServiceRevenueReportQueryHandler : IRequestHandler<GetServiceRev
                     }
                 }
 
-                return new ServiceRevenueByPeriodDto(g.Key, revenue, cost, revenue - cost, g.Count());
+                var revenueFromParts = g.Sum(d => d.RevenueFromParts);
+                var revenueFromLabor = g.Sum(d => d.RevenueFromLabor);
+                return new ServiceRevenueByPeriodDto(g.Key, revenue, cost, revenue - cost, g.Count(), revenueFromParts, revenueFromLabor);
             })
             .OrderBy(p => p.Period)
             .ToList();
 
         return new ServiceRevenueReportDto(
             totalRevenue, totalCost, totalRevenue - totalCost,
-            delivered.Count, cancelled, byPeriod);
+            delivered.Count, cancelled,
+            totalRevenueFromParts, totalRevenueFromLabor,
+            byPeriod);
     }
 }

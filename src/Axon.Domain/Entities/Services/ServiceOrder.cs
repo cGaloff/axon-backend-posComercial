@@ -100,10 +100,11 @@ public class ServiceOrder
     public IReadOnlyList<ServiceOrderPayment> Payments => _payments;
     public IReadOnlyList<ServiceOrderRefund> Refunds => _refunds;
 
-    // Abonos acumulados y saldo pendiente (puede ser negativo si se abonó de más).
-    public decimal TotalPaid => _payments.Sum(p => p.Amount);
+    // Abonos acumulados (antes de la entrega). Después de entregar, la venta captura
+    // todos los pagos (abonos + saldo): TotalPaid = Total y BalanceDue = 0.
+    public decimal TotalPaid => SaleId.HasValue ? Total : _payments.Sum(p => p.Amount);
     public decimal TotalRefunded => _refunds.Sum(r => r.Amount);
-    public decimal BalanceDue => Total - TotalPaid;
+    public decimal BalanceDue => SaleId.HasValue ? 0 : Total - _payments.Sum(p => p.Amount);
 
     private ServiceOrder()
     {
@@ -203,11 +204,12 @@ public class ServiceOrder
         Touch();
     }
 
-    // Corrige la cabecera de la orden (contacto, equipo, fecha prometida, notas)
-    // mientras no esté entregada. No toca las líneas ni la ficha; cambiar el
-    // tipo de equipo no re-genera la ficha ya existente.
+    // Corrige la cabecera de la orden (contacto, equipo, fecha prometida, notas,
+    // problema reportado) mientras no esté entregada. Los campos null se ignoran
+    // (PATCH semántico): solo se actualizan los que se envían explícitamente.
+    // Cambiar el tipo de equipo no re-genera la ficha ya existente.
     public void UpdateDetails(
-        string customerName,
+        string? customerName,
         string? customerEmail,
         string? customerPhone,
         string? equipmentType,
@@ -218,16 +220,25 @@ public class ServiceOrder
         string? unlockCode,
         string? serviceAddress,
         string? notes,
-        DateTime? promisedAt)
+        DateTime? promisedAt,
+        string? reportedProblem = null)
     {
         EnsureEditable();
 
-        if (string.IsNullOrWhiteSpace(customerName))
+        if (customerName is not null)
         {
-            throw new DomainException("El nombre del cliente es obligatorio.");
+            if (string.IsNullOrWhiteSpace(customerName))
+                throw new DomainException("El nombre del cliente es obligatorio.");
+            CustomerName = customerName.Trim();
         }
 
-        CustomerName = customerName.Trim();
+        if (reportedProblem is not null)
+        {
+            if (string.IsNullOrWhiteSpace(reportedProblem))
+                throw new DomainException("El problema reportado no puede estar vacío.");
+            ReportedProblem = reportedProblem.Trim();
+        }
+
         CustomerEmail = Normalize(customerEmail);
         CustomerPhone = Normalize(customerPhone);
         EquipmentType = Normalize(equipmentType);

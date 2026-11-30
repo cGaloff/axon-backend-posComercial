@@ -21,10 +21,11 @@ public record CreateServiceOrderRequest(
     Guid? AssignedUserId);
 
 public record UpdateServiceOrderRequest(
-    string CustomerName,
+    string? CustomerName,
     string? CustomerEmail,
     string? CustomerPhone,
     ServiceOrderEquipmentRequest? Equipment,
     string? ServiceAddress,
     string? Notes,
-    DateTime? PromisedAt);
+    DateTime? PromisedAt,
+    string? ReportedProblem);

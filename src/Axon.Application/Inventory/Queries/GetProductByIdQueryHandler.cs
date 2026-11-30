@@ -35,9 +35,23 @@ public class GetProductByIdQueryHandler : IRequestHandler<GetProductByIdQuery, P
                 u.Name,
                 u.Abbreviation,
                 p.Attributes,
-                p.Stock <= p.MinStock,
+                p.Stock <= p.MinStock && !p.IsInfiniteStock,
                 p.IsActive,
-                p.Taxes.Select(t => new ProductTaxDto(t.TaxTypeId, default, string.Empty, t.Percentage)).ToList()))
+                p.Taxes.Select(t => new ProductTaxDto(t.TaxTypeId, default, string.Empty, t.Percentage)).ToList(),
+                p.Reference,
+                p.Custom1,
+                p.Custom2,
+                p.IsPackaged,
+                p.IsInternal,
+                p.CommissionPercentage,
+                p.Shelf,
+                p.ShelfRow,
+                p.SupplierId,
+                p.DiscountPrice,
+                p.DiscountPercentage,
+                p.DiscountPrice2,
+                p.IsInfiniteStock,
+                p.ExpirationDate))
             .SingleOrDefaultAsync(cancellationToken);
 
         if (product is null)

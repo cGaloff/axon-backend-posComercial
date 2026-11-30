@@ -10,23 +10,29 @@ namespace Axon.Application.Services.Orders.Commands;
 
 public record UpdateServiceOrderCommand(
     Guid OrderId,
-    string CustomerName,
+    string? CustomerName,
     string? CustomerEmail,
     string? CustomerPhone,
     ServiceOrderEquipmentInput? Equipment,
     string? ServiceAddress,
     string? Notes,
-    DateTime? PromisedAt) : IRequest<Unit>;
+    DateTime? PromisedAt,
+    string? ReportedProblem = null) : IRequest<Unit>;
 
 public class UpdateServiceOrderCommandValidator : AbstractValidator<UpdateServiceOrderCommand>
 {
     public UpdateServiceOrderCommandValidator()
     {
         RuleFor(x => x.OrderId).NotEmpty();
-        RuleFor(x => x.CustomerName).NotEmpty().WithMessage("El nombre del cliente es obligatorio.");
+        RuleFor(x => x.CustomerName)
+            .NotEmpty().WithMessage("El nombre del cliente no puede estar vacío.")
+            .When(x => x.CustomerName is not null);
         RuleFor(x => x.CustomerEmail)
             .EmailAddress().WithMessage("El correo del cliente no tiene un formato válido.")
             .When(x => !string.IsNullOrWhiteSpace(x.CustomerEmail));
+        RuleFor(x => x.ReportedProblem)
+            .NotEmpty().WithMessage("El problema reportado no puede estar vacío.")
+            .When(x => x.ReportedProblem is not null);
     }
 }
 
@@ -59,7 +65,8 @@ public class UpdateServiceOrderCommandHandler : IRequestHandler<UpdateServiceOrd
             request.Equipment?.UnlockCode,
             request.ServiceAddress,
             request.Notes,
-            request.PromisedAt);
+            request.PromisedAt,
+            request.ReportedProblem);
 
         await _unitOfWork.CommitAsync(cancellationToken);
 

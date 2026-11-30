@@ -44,6 +44,7 @@ public record ServiceOrderHistoryDto(
     string? FromStatus,
     string ToStatus,
     Guid ChangedByUserId,
+    string ChangedByUserName,
     string? Note,
     DateTime CreatedAt);
 

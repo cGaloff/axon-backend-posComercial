@@ -1,4 +1,5 @@
 using Axon.Application.Interfaces;
+using Axon.Domain.Entities.Services;
 using Axon.Domain.Exceptions;
 using Axon.Domain.Interfaces;
 using MediatR;
@@ -74,6 +75,12 @@ public class GetServiceOrderByIdQueryHandler : IRequestHandler<GetServiceOrderBy
             : (DateTime?)null;
 
         var allowedTransitions = order.AllowedNextStatuses().Select(s => s.ToString()).ToList();
+        // Entregado llega por /deliver (no /transition), pero el frontend lo necesita
+        // en allowedTransitions para mostrar el botón "Entregar y cobrar".
+        if (order.Status is ServiceOrderStatus.Listo or ServiceOrderStatus.Rechazado)
+        {
+            allowedTransitions.Insert(0, ServiceOrderStatus.Entregado.ToString());
+        }
 
         return new ServiceOrderDetailDto(
             order.Id,

@@ -11,6 +11,20 @@ public record CreateProductRequest(
     Guid UnitId,
     Dictionary<string, string>? Attributes,
     List<ProductTaxRequestDto>? Taxes = null,
-    int InitialStock = 0);
+    int InitialStock = 0,
+    string? Reference = null,
+    Guid? SupplierId = null,
+    string? Custom1 = null,
+    string? Custom2 = null,
+    bool IsPackaged = false,
+    bool IsInternal = false,
+    decimal? CommissionPercentage = null,
+    string? Shelf = null,
+    string? ShelfRow = null,
+    decimal? DiscountPrice = null,
+    decimal? DiscountPercentage = null,
+    decimal? DiscountPrice2 = null,
+    bool IsInfiniteStock = false,
+    DateOnly? ExpirationDate = null);
 
 public record ProductTaxRequestDto(Guid TaxTypeId, decimal Percentage);

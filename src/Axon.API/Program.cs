@@ -27,9 +27,27 @@ QuestPDF.Settings.License = LicenseType.Community;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers()
-    .AddJsonOptions(options => 
+    .AddJsonOptions(options =>
         options.JsonSerializerOptions.Converters
-            .Add(new JsonStringEnumConverter()));
+            .Add(new JsonStringEnumConverter()))
+    .ConfigureApiBehaviorOptions(options =>
+    {
+        // ASP.NET devuelve ProblemDetails por defecto en 400 de model binding.
+        // Unificamos al envelope ApiResponse para que el cliente siempre vea
+        // { success, message, data, errors: string[] } igual que FluentValidation.
+        options.InvalidModelStateResponseFactory = context =>
+        {
+            var errors = context.ModelState
+                .SelectMany(kvp => kvp.Value!.Errors
+                    .Select(e => string.IsNullOrEmpty(e.ErrorMessage)
+                        ? e.Exception?.Message ?? "Error de validación"
+                        : e.ErrorMessage))
+                .ToList();
+
+            return new Microsoft.AspNetCore.Mvc.BadRequestObjectResult(
+                Axon.API.Common.ApiResponse<object>.Fail(errors));
+        };
+    });
 
 builder.Services.AddSwaggerGen(options =>
 {

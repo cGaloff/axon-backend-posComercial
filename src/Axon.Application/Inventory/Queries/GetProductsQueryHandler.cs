@@ -37,7 +37,7 @@ public class GetProductsQueryHandler : IRequestHandler<GetProductsQuery, PagedRe
 
         if (request.OnlyInStock == true)
         {
-            query = query.Where(p => p.Stock > 0);
+            query = query.Where(p => p.Stock > 0 || p.IsInfiniteStock);
         }
         else if (request.OnlyInStock == false)
         {
@@ -83,9 +83,23 @@ public class GetProductsQueryHandler : IRequestHandler<GetProductsQuery, PagedRe
                 u.Name,
                 u.Abbreviation,
                 p.Attributes,
-                p.Stock <= p.MinStock,
+                p.Stock <= p.MinStock && !p.IsInfiniteStock,
                 p.IsActive,
-                p.Taxes.Select(t => new ProductTaxDto(t.TaxTypeId, default, string.Empty, t.Percentage)).ToList()))
+                p.Taxes.Select(t => new ProductTaxDto(t.TaxTypeId, default, string.Empty, t.Percentage)).ToList(),
+                p.Reference,
+                p.Custom1,
+                p.Custom2,
+                p.IsPackaged,
+                p.IsInternal,
+                p.CommissionPercentage,
+                p.Shelf,
+                p.ShelfRow,
+                p.SupplierId,
+                p.DiscountPrice,
+                p.DiscountPercentage,
+                p.DiscountPrice2,
+                p.IsInfiniteStock,
+                p.ExpirationDate))
             .Skip((request.Page - 1) * request.PageSize)
             .Take(request.PageSize)
             .ToListAsync(cancellationToken);

@@ -70,18 +70,19 @@ public class ChangeServiceOrderStatusCommandHandler : IRequestHandler<ChangeServ
         order.ChangeStatus(request.ToStatus, _currentUser.UserId, request.Note);
         await _unitOfWork.CommitAsync(cancellationToken);
 
-        // Al quedar lista, se avisa al cliente por correo y WhatsApp con el
-        // informe adjunto. Best-effort: un fallo de notificación no tumba la transición.
+        // Al quedar lista, se avisa al cliente por correo y WhatsApp con el informe
+        // adjunto. Fire-and-forget: la transición ya se persistió; un fallo o demora
+        // de SMTP no bloquea la respuesta HTTP. Los métodos capturan toda excepción.
         if (request.ToStatus == ServiceOrderStatus.Listo)
         {
             if (!string.IsNullOrWhiteSpace(order.CustomerEmail))
             {
-                await NotifyReadyByEmailAsync(order, cancellationToken);
+                _ = NotifyReadyByEmailAsync(order, CancellationToken.None);
             }
 
             if (!string.IsNullOrWhiteSpace(order.CustomerPhone))
             {
-                await NotifyReadyByWhatsAppAsync(order);
+                _ = NotifyReadyByWhatsAppAsync(order);
             }
         }
 

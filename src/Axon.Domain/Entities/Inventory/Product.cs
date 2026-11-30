@@ -21,6 +21,22 @@ public class Product
     public bool IsActive { get; private set; }
     public DateTime CreatedAt { get; private set; }
 
+    // Campos extendidos (migración 022)
+    public string? Reference { get; private set; }
+    public string? Custom1 { get; private set; }
+    public string? Custom2 { get; private set; }
+    public bool IsPackaged { get; private set; }
+    public bool IsInternal { get; private set; }
+    public decimal? CommissionPercentage { get; private set; }
+    public string? Shelf { get; private set; }
+    public string? ShelfRow { get; private set; }
+    public Guid? SupplierId { get; private set; }
+    public decimal? DiscountPrice { get; private set; }
+    public decimal? DiscountPercentage { get; private set; }
+    public decimal? DiscountPrice2 { get; private set; }
+    public bool IsInfiniteStock { get; private set; }
+    public DateOnly? ExpirationDate { get; private set; }
+
     public IReadOnlyList<ProductTax> Taxes => _taxes;
 
     private Product()
@@ -111,6 +127,8 @@ public class Product
 
     public void AdjustStock(int quantity)
     {
+        if (IsInfiniteStock) return;
+
         var newStock = Stock + quantity;
 
         if (newStock < 0)
@@ -120,6 +138,53 @@ public class Product
         }
 
         Stock = newStock;
+    }
+
+    public void UpdateExtendedDetails(
+        string? reference,
+        string? custom1,
+        string? custom2,
+        bool isPackaged,
+        bool isInternal,
+        decimal? commissionPercentage,
+        string? shelf,
+        string? shelfRow,
+        Guid? supplierId,
+        decimal? discountPrice,
+        decimal? discountPercentage,
+        decimal? discountPrice2,
+        bool isInfiniteStock,
+        DateOnly? expirationDate)
+    {
+        if (commissionPercentage.HasValue && commissionPercentage.Value < 0)
+        {
+            throw new DomainException("El porcentaje de comisión no puede ser negativo.");
+        }
+
+        if (discountPrice.HasValue && discountPrice.Value < 0)
+        {
+            throw new DomainException("El precio de descuento no puede ser negativo.");
+        }
+
+        if (discountPrice2.HasValue && discountPrice2.Value < 0)
+        {
+            throw new DomainException("El precio de descuento 2 no puede ser negativo.");
+        }
+
+        Reference = reference?.Trim();
+        Custom1 = custom1?.Trim();
+        Custom2 = custom2?.Trim();
+        IsPackaged = isPackaged;
+        IsInternal = isInternal;
+        CommissionPercentage = commissionPercentage;
+        Shelf = shelf?.Trim();
+        ShelfRow = shelfRow?.Trim();
+        SupplierId = supplierId;
+        DiscountPrice = discountPrice;
+        DiscountPercentage = discountPercentage;
+        DiscountPrice2 = discountPrice2;
+        IsInfiniteStock = isInfiniteStock;
+        ExpirationDate = expirationDate;
     }
 
     public void UpdatePrice(decimal newPrice)

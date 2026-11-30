@@ -5,11 +5,13 @@
 #
 # Requisitos:
 #   1. Crear la BD staging en el Postgres de prod:
-#      docker exec -it axon_pymes_psql psql -U <PROD_USER> -c "CREATE DATABASE axon_master_staging;"
+#      docker exec -it axon_pymes_psql psql -U axon_pymes_usr -d postgres -c "CREATE DATABASE axon_master_staging;"
 #   2. Copiar .env.staging.example a .env.staging y rellenar.
 #   3. Levantar:
-#      docker compose -f docker-compose.staging.yml --env-file .env.staging up -d --build
+#      docker compose -p staging -f docker-compose.staging.yml --env-file .env.staging up -d --build
 #
+name: staging
+
 services:
   api:
     build:
@@ -44,10 +46,10 @@ services:
       Email__Username: ${EMAIL_USERNAME:-}
       Email__Password: ${EMAIL_PASSWORD:-}
     ports:
-      - "127.0.0.1:18081:18080"
+      - "0.0.0.0:18081:18080"
     networks:
-      - axon_net
+      - back_default
 
 networks:
-  axon_net:
+  back_default:
     external: true

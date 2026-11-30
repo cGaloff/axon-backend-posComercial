@@ -61,6 +61,15 @@ public class CreateProductCommandHandler : IRequestHandler<CreateProductCommand,
             product.SetAttributes(normalizedAttributes);
         }
 
+        product.UpdateExtendedDetails(
+            request.Reference, request.Custom1, request.Custom2,
+            request.IsPackaged, request.IsInternal,
+            request.CommissionPercentage,
+            request.Shelf, request.ShelfRow,
+            request.SupplierId,
+            request.DiscountPrice, request.DiscountPercentage, request.DiscountPrice2,
+            request.IsInfiniteStock, request.ExpirationDate);
+
         // Taxes representa el estado completo deseado (a diferencia de Attributes,
         // que solo se toca si viene con datos): una lista nula o vacía deja el
         // producto sin ningún impuesto configurado, de forma explícita.
