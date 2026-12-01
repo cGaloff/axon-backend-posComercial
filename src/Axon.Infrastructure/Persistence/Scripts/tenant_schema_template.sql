@@ -164,7 +164,7 @@ CREATE TABLE {SCHEMA_NAME}.stock_alerts (
 CREATE TABLE {SCHEMA_NAME}.sales (
     id UUID PRIMARY KEY,
     sale_number VARCHAR(50) NOT NULL UNIQUE,
-    customer_id UUID NULL,
+    customer_id UUID REFERENCES {SCHEMA_NAME}.service_customers(id) ON DELETE SET NULL,
     customer_name VARCHAR(200),
     customer_document_type VARCHAR(10),
     customer_document_number VARCHAR(30),
@@ -366,6 +366,7 @@ CREATE TABLE {SCHEMA_NAME}.tenant_config (
     -- Módulo de servicios técnicos (migración 019): enciende el apartado de
     -- órdenes de servicio para este tenant.
     services_enabled BOOLEAN NOT NULL DEFAULT false,
+    whatsapp_message_template VARCHAR(1000) NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
@@ -603,6 +604,8 @@ CREATE TABLE {SCHEMA_NAME}.service_order_items (
     unit_price DECIMAL(12, 2) NOT NULL,
     quantity INT NOT NULL,
     tax_rate DECIMAL(9, 4) NOT NULL DEFAULT 0,
+    discount DECIMAL(12, 2) NOT NULL DEFAULT 0,
+    discount_percentage DECIMAL(9, 4),
     line_subtotal DECIMAL(12, 2) NOT NULL,
     line_tax DECIMAL(12, 2) NOT NULL,
     line_total DECIMAL(12, 2) NOT NULL,

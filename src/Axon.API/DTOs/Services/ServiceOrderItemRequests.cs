@@ -15,14 +15,18 @@ public record AddServiceOrderItemRequest(
     int Quantity,
     decimal UnitPrice,
     decimal TaxRate,
-    bool ShowOnReport = true);
+    bool ShowOnReport = true,
+    decimal Discount = 0,
+    decimal? DiscountPercentage = null);
 
 public record UpdateServiceOrderItemRequest(
     string Description,
     int Quantity,
     decimal UnitPrice,
     decimal TaxRate,
-    bool ShowOnReport);
+    bool ShowOnReport,
+    decimal Discount = 0,
+    decimal? DiscountPercentage = null);
 
 public record InspectionPointRequest(string Key, InspectionResult Result, string? Observation);
 

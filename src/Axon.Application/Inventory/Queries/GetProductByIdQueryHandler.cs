@@ -28,6 +28,7 @@ public class GetProductByIdQueryHandler : IRequestHandler<GetProductByIdQuery, P
                 p.Name,
                 p.Description,
                 p.Price,
+                p.Price,
                 p.Cost,
                 p.Stock,
                 p.MinStock,
@@ -72,13 +73,18 @@ public class GetProductByIdQueryHandler : IRequestHandler<GetProductByIdQuery, P
                 .Where(t => taxTypeIds.Contains(t.Id))
                 .ToDictionaryAsync(t => t.Id, cancellationToken);
 
+            var resolvedTaxes = product.Taxes
+                .Select(t => taxTypesById.TryGetValue(t.TaxTypeId, out var taxType)
+                    ? t with { Code = taxType.Code, TaxTypeName = taxType.Name }
+                    : t)
+                .ToList();
+
+            var totalTaxRate = resolvedTaxes.Sum(t => t.Percentage);
+
             product = product with
             {
-                Taxes = product.Taxes
-                    .Select(t => taxTypesById.TryGetValue(t.TaxTypeId, out var taxType)
-                        ? t with { Code = taxType.Code, TaxTypeName = taxType.Name }
-                        : t)
-                    .ToList()
+                Taxes = resolvedTaxes,
+                PriceWithTax = Math.Round(product.Price * (1 + totalTaxRate / 100m), 2)
             };
         }
 

@@ -52,7 +52,7 @@ public class ServiceOrderReportAndNotifyTests
         db.ServiceOrders.Add(order);
         await db.SaveChangesAsync();
 
-        var handler = new GetServiceOrderWhatsappLinkQueryHandler(db, new FakeTenantContext());
+        var handler = new GetServiceOrderWhatsappLinkQueryHandler(db, new FakeTenantContext(), new FakeTenantConfigRepository());
         var result = await handler.Handle(new GetServiceOrderWhatsappLinkQuery(order.Id), CancellationToken.None);
 
         Assert.True(result.HasPhone);

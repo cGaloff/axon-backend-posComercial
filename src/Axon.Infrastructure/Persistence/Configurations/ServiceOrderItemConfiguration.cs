@@ -23,6 +23,8 @@ public class ServiceOrderItemConfiguration : IEntityTypeConfiguration<ServiceOrd
         builder.Property(i => i.Description).IsRequired().HasMaxLength(300);
         builder.Property(i => i.UnitPrice).HasColumnType("decimal(12,2)");
         builder.Property(i => i.TaxRate).HasColumnType("decimal(9,4)").HasDefaultValue(0m);
+        builder.Property(i => i.Discount).HasColumnType("decimal(12,2)").HasDefaultValue(0m);
+        builder.Property(i => i.DiscountPercentage).HasColumnType("decimal(9,4)");
         builder.Property(i => i.LineSubtotal).HasColumnType("decimal(12,2)");
         builder.Property(i => i.LineTax).HasColumnType("decimal(12,2)");
         builder.Property(i => i.LineTotal).HasColumnType("decimal(12,2)");

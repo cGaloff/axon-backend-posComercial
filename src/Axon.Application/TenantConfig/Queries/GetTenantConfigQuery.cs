@@ -14,4 +14,5 @@ public record TenantConfigDto(
     string? Website,
     string? LogoUrl,
     bool IsResponsableIva,
-    decimal MermaApprovalThreshold);
+    decimal MermaApprovalThreshold,
+    string? WhatsAppMessageTemplate);

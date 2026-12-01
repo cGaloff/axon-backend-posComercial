@@ -15,7 +15,9 @@ public record UpdateServiceOrderItemCommand(
     int Quantity,
     decimal UnitPrice,
     decimal TaxRate,
-    bool ShowOnReport) : IRequest<Unit>;
+    bool ShowOnReport,
+    decimal Discount = 0,
+    decimal? DiscountPercentage = null) : IRequest<Unit>;
 
 public class UpdateServiceOrderItemCommandValidator : AbstractValidator<UpdateServiceOrderItemCommand>
 {
@@ -50,7 +52,8 @@ public class UpdateServiceOrderItemCommandHandler : IRequestHandler<UpdateServic
 
         order.UpdateItem(
             request.ItemId, request.Description, request.Quantity,
-            request.UnitPrice, request.TaxRate, request.ShowOnReport);
+            request.UnitPrice, request.TaxRate, request.ShowOnReport,
+            request.Discount, request.DiscountPercentage);
 
         await _unitOfWork.CommitAsync(cancellationToken);
 

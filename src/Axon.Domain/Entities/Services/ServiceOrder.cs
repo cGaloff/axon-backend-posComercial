@@ -281,14 +281,15 @@ public class ServiceOrder
         Touch();
     }
 
-    public void UpdateItem(Guid itemId, string description, int quantity, decimal unitPrice, decimal taxRate, bool showOnReport)
+    public void UpdateItem(Guid itemId, string description, int quantity, decimal unitPrice, decimal taxRate, bool showOnReport,
+        decimal discount = 0, decimal? discountPercentage = null)
     {
         EnsureEditable();
 
         var item = _items.FirstOrDefault(i => i.Id == itemId)
             ?? throw new DomainException("La línea no existe en la orden.");
 
-        item.SetDetails(description, quantity, unitPrice, taxRate, showOnReport);
+        item.SetDetails(description, quantity, unitPrice, taxRate, showOnReport, discount, discountPercentage);
         RecalculateTotals();
         Touch();
     }

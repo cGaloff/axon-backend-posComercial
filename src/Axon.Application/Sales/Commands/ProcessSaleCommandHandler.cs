@@ -3,6 +3,7 @@ using Axon.Application.Invoicing.Commands;
 using Axon.Domain.Entities.CashRegister;
 using Axon.Domain.Entities.Inventory;
 using Axon.Domain.Entities.Sales;
+using Axon.Domain.Entities.Services;
 using Axon.Domain.Exceptions;
 using Axon.Domain.Interfaces;
 using MediatR;
@@ -92,10 +93,36 @@ public class ProcessSaleCommandHandler : IRequestHandler<ProcessSaleCommand, Pro
         // snapshotea en cada línea de venta junto al porcentaje vigente del producto.
         var taxTypeNames = await _dbContext.TaxTypes.ToDictionaryAsync(t => t.Id, t => t.Name, cancellationToken);
 
+        var customerId = request.CustomerId;
+
+        if (customerId is null && !string.IsNullOrWhiteSpace(request.CustomerName)
+            && request.CustomerName != Sale.DefaultCustomerName)
+        {
+            var existingCustomer = !string.IsNullOrWhiteSpace(request.CustomerDocumentNumber)
+                ? await _dbContext.ServiceCustomers
+                    .FirstOrDefaultAsync(c => c.DocumentNumber == request.CustomerDocumentNumber && c.IsActive, cancellationToken)
+                : null;
+
+            if (existingCustomer is not null)
+            {
+                customerId = existingCustomer.Id;
+            }
+            else
+            {
+                var newCustomer = ServiceCustomer.Create(
+                    request.CustomerName,
+                    request.CustomerDocumentNumber,
+                    request.CustomerEmail,
+                    phone: null);
+                _dbContext.ServiceCustomers.Add(newCustomer);
+                customerId = newCustomer.Id;
+            }
+        }
+
         var sale = Sale.Create(
             request.CashRegisterId,
             createdBy,
-            request.CustomerId,
+            customerId,
             request.CustomerName,
             request.Notes,
             request.CustomerDocumentType,

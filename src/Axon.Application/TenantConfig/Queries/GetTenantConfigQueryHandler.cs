@@ -28,6 +28,7 @@ public class GetTenantConfigQueryHandler : IRequestHandler<GetTenantConfigQuery,
             config.Website,
             config.LogoUrl,
             config.IsResponsableIva,
-            config.MermaApprovalThreshold);
+            config.MermaApprovalThreshold,
+            config.WhatsAppMessageTemplate);
     }
 }

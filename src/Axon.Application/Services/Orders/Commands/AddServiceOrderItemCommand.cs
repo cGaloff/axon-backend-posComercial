@@ -16,7 +16,9 @@ public record AddServiceOrderItemCommand(
     int Quantity,
     decimal UnitPrice,
     decimal TaxRate,
-    bool ShowOnReport) : IRequest<Guid>;
+    bool ShowOnReport,
+    decimal Discount = 0,
+    decimal? DiscountPercentage = null) : IRequest<Guid>;
 
 public class AddServiceOrderItemCommandValidator : AbstractValidator<AddServiceOrderItemCommand>
 {
@@ -65,7 +67,8 @@ public class AddServiceOrderItemCommandHandler : IRequestHandler<AddServiceOrder
 
         var item = ServiceOrderItem.Create(
             order.Id, request.ItemType, request.ProductId, request.Description,
-            request.Quantity, request.UnitPrice, request.TaxRate, request.ShowOnReport);
+            request.Quantity, request.UnitPrice, request.TaxRate, request.ShowOnReport,
+            request.Discount, request.DiscountPercentage);
 
         order.AddItem(item);
         await _unitOfWork.CommitAsync(cancellationToken);

@@ -9,6 +9,7 @@ public record ProductDto(
     string Name,
     string Description,
     decimal Price,
+    decimal PriceWithTax,
     decimal Cost,
     int Stock,
     int MinStock,

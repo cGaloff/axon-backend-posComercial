@@ -33,6 +33,11 @@ public class TenantConfig
     // Apagado por defecto: nadie ve el módulo hasta que el Propietario lo activa.
     public bool ServicesEnabled { get; private set; }
 
+    // Plantilla personalizable del mensaje de WhatsApp que se envía al
+    // cliente cuando su orden está lista. Placeholders: {nombre}, {orden},
+    // {negocio}. Null = usa el default.
+    public string? WhatsAppMessageTemplate { get; private set; }
+
     public DateTime CreatedAt { get; private set; }
     public DateTime UpdatedAt { get; private set; }
 
@@ -74,6 +79,17 @@ public class TenantConfig
     public void SetServicesEnabled(bool enabled)
     {
         ServicesEnabled = enabled;
+        UpdatedAt = DateTime.UtcNow;
+    }
+
+    public void SetWhatsAppMessageTemplate(string? template)
+    {
+        if (template is not null && template.Length > 1000)
+        {
+            throw new DomainException("La plantilla de WhatsApp no puede superar los 1000 caracteres.");
+        }
+
+        WhatsAppMessageTemplate = string.IsNullOrWhiteSpace(template) ? null : template.Trim();
         UpdatedAt = DateTime.UtcNow;
     }
 

@@ -162,7 +162,8 @@ public class ServiceOrdersController : ControllerBase
     {
         var itemId = await _mediator.Send(new AddServiceOrderItemCommand(
             id, request.ItemType, request.ProductId, request.Description,
-            request.Quantity, request.UnitPrice, request.TaxRate, request.ShowOnReport));
+            request.Quantity, request.UnitPrice, request.TaxRate, request.ShowOnReport,
+            request.Discount, request.DiscountPercentage));
 
         return Ok(ApiResponse<Guid>.Ok(itemId, "Línea agregada"));
     }
@@ -173,7 +174,8 @@ public class ServiceOrdersController : ControllerBase
     {
         await _mediator.Send(new UpdateServiceOrderItemCommand(
             id, itemId, request.Description, request.Quantity,
-            request.UnitPrice, request.TaxRate, request.ShowOnReport));
+            request.UnitPrice, request.TaxRate, request.ShowOnReport,
+            request.Discount, request.DiscountPercentage));
 
         return Ok(ApiResponse<string>.Ok("ok", "Línea actualizada"));
     }

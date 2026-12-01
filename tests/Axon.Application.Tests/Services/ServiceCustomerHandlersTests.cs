@@ -85,10 +85,10 @@ public class ServiceCustomerHandlersTests
         var handler = new GetServiceCustomersQueryHandler(db);
 
         var activos = await handler.Handle(new GetServiceCustomersQuery(), CancellationToken.None);
-        Assert.Single(activos);
-        Assert.Equal("Juan Pérez", activos[0].Name);
+        Assert.Single(activos.Items);
+        Assert.Equal("Juan Pérez", activos.Items.First().Name);
 
         var todos = await handler.Handle(new GetServiceCustomersQuery(IncludeInactive: true), CancellationToken.None);
-        Assert.Equal(2, todos.Count);
+        Assert.Equal(2, todos.TotalCount);
     }
 }

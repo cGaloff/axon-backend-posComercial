@@ -48,4 +48,13 @@ public class TenantConfigController : ControllerBase
 
         return Ok(ApiResponse<string>.Ok("ok", "Configuración actualizada exitosamente"));
     }
+
+    [HttpPut("whatsapp-template")]
+    [RequirePermission("configuration:write")]
+    public async Task<IActionResult> UpdateWhatsAppTemplate(UpdateWhatsAppTemplateRequest request)
+    {
+        await _mediator.Send(new UpdateWhatsAppTemplateCommand(request.Template));
+
+        return Ok(ApiResponse<string>.Ok("ok", "Plantilla de WhatsApp actualizada exitosamente"));
+    }
 }

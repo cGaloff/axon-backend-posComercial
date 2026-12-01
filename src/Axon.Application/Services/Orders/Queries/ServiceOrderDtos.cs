@@ -27,6 +27,8 @@ public record ServiceOrderItemDto(
     int Quantity,
     decimal UnitPrice,
     decimal TaxRate,
+    decimal Discount,
+    decimal? DiscountPercentage,
     decimal LineSubtotal,
     decimal LineTax,
     decimal LineTotal,

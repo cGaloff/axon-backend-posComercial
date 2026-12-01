@@ -7,7 +7,12 @@ public record ServiceCustomerDto(
     string? Email,
     string? Phone,
     bool IsActive,
-    DateTime CreatedAt);
+    DateTime CreatedAt,
+    int TotalSales,
+    int TotalOrders,
+    decimal TotalSpent,
+    decimal AverageTicket,
+    DateTime? LastPurchaseAt);
 
 public record ServiceCustomerDetailDto(
     Guid Id,
@@ -17,12 +22,24 @@ public record ServiceCustomerDetailDto(
     string? Phone,
     bool IsActive,
     DateTime CreatedAt,
-    IReadOnlyList<ServiceCustomerOrderSummaryDto> Orders);
+    int TotalSales,
+    int TotalOrders,
+    decimal TotalSpent,
+    decimal AverageTicket,
+    DateTime? LastPurchaseAt,
+    IReadOnlyList<ServiceCustomerOrderSummaryDto> Orders,
+    IReadOnlyList<ServiceCustomerSaleSummaryDto> Sales);
 
-// Resumen de una orden del cliente, para mostrar su historial en la ficha.
 public record ServiceCustomerOrderSummaryDto(
     Guid Id,
     string OrderNumber,
     string Status,
     decimal Total,
     DateTime ReceivedAt);
+
+public record ServiceCustomerSaleSummaryDto(
+    Guid Id,
+    string SaleNumber,
+    string Status,
+    decimal Total,
+    DateTime CreatedAt);

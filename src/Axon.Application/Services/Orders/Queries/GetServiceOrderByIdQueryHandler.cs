@@ -51,7 +51,8 @@ public class GetServiceOrderByIdQueryHandler : IRequestHandler<GetServiceOrderBy
         var items = order.Items
             .Select(i => new ServiceOrderItemDto(
                 i.Id, i.ItemType.ToString(), i.ProductId, i.Description, i.Quantity,
-                i.UnitPrice, i.TaxRate, i.LineSubtotal, i.LineTax, i.LineTotal, i.ShowOnReport))
+                i.UnitPrice, i.TaxRate, i.Discount, i.DiscountPercentage,
+                i.LineSubtotal, i.LineTax, i.LineTotal, i.ShowOnReport))
             .ToList();
 
         var inspection = order.InspectionPoints

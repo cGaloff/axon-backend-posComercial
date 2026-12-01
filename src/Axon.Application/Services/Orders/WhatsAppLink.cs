@@ -7,7 +7,10 @@ namespace Axon.Application.Services.Orders;
 // técnico lo toca para enviar desde su propio WhatsApp. No requiere proveedor.
 public static partial class WhatsAppLink
 {
-    public static (string? Link, bool HasPhone) Build(string? phone, string businessName, string orderNumber)
+    public const string DefaultTemplate = "Hola {nombre}, tu orden {orden} en {negocio} ya está lista para recoger.";
+
+    public static (string? Link, bool HasPhone) Build(string? phone, string businessName, string orderNumber,
+        string? customerName = null, string? customTemplate = null, string? pdfUrl = null)
     {
         var digits = OnlyDigits(phone);
         if (string.IsNullOrEmpty(digits))
@@ -15,7 +18,17 @@ public static partial class WhatsAppLink
             return (null, false);
         }
 
-        var message = $"Hola, tu orden {orderNumber} en {businessName} ya está lista para recoger.";
+        var template = string.IsNullOrWhiteSpace(customTemplate) ? DefaultTemplate : customTemplate;
+        var message = template
+            .Replace("{nombre}", customerName ?? "cliente")
+            .Replace("{orden}", orderNumber)
+            .Replace("{negocio}", businessName);
+
+        if (!string.IsNullOrWhiteSpace(pdfUrl))
+        {
+            message += $"\n\nInforme: {pdfUrl}";
+        }
+
         var link = $"https://wa.me/{digits}?text={WebUtility.UrlEncode(message)}";
         return (link, true);
     }

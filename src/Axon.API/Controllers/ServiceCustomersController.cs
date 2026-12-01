@@ -1,6 +1,6 @@
 using Axon.API.Common;
 using Axon.API.DTOs.Services;
-using Axon.API.Filters;
+using Axon.Application.Common.Models;
 using Axon.Application.Services.Customers.Commands;
 using Axon.Application.Services.Customers.Queries;
 using MediatR;
@@ -10,9 +10,8 @@ using Microsoft.AspNetCore.Mvc;
 namespace Axon.API.Controllers;
 
 [ApiController]
-[Route("api/service-customers")]
+[Route("api/customers")]
 [Authorize]
-[RequireServicesModule]
 public class ServiceCustomersController : ControllerBase
 {
     private readonly IMediator _mediator;
@@ -23,16 +22,19 @@ public class ServiceCustomersController : ControllerBase
     }
 
     [HttpGet]
-    [RequirePermission("services:read")]
-    public async Task<IActionResult> GetCustomers([FromQuery] string? q, [FromQuery] bool includeInactive = false)
+    public async Task<IActionResult> GetCustomers(
+        [FromQuery] string? q,
+        [FromQuery] bool includeInactive = false,
+        [FromQuery] string sortBy = "name",
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 25)
     {
-        var result = await _mediator.Send(new GetServiceCustomersQuery(q, includeInactive));
+        var result = await _mediator.Send(new GetServiceCustomersQuery(q, includeInactive, sortBy, page, pageSize));
 
-        return Ok(ApiResponse<List<ServiceCustomerDto>>.Ok(result));
+        return Ok(ApiResponse<PagedResult<ServiceCustomerDto>>.Ok(result));
     }
 
     [HttpGet("{id:guid}")]
-    [RequirePermission("services:read")]
     public async Task<IActionResult> GetCustomerById(Guid id)
     {
         var result = await _mediator.Send(new GetServiceCustomerByIdQuery(id));
@@ -41,7 +43,6 @@ public class ServiceCustomersController : ControllerBase
     }
 
     [HttpPost]
-    [RequirePermission("services:write")]
     public async Task<IActionResult> CreateCustomer(CreateServiceCustomerRequest request)
     {
         var id = await _mediator.Send(new CreateServiceCustomerCommand(
@@ -51,7 +52,6 @@ public class ServiceCustomersController : ControllerBase
     }
 
     [HttpPut("{id:guid}")]
-    [RequirePermission("services:write")]
     public async Task<IActionResult> UpdateCustomer(Guid id, UpdateServiceCustomerRequest request)
     {
         await _mediator.Send(new UpdateServiceCustomerCommand(

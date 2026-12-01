@@ -22,6 +22,14 @@ public class ServiceOrderItem
     // cotización y el informe.
     public decimal TaxRate { get; private set; }
 
+    // Monto del descuento (valor neto, ya convertido si vino de %). Siempre >= 0.
+    public decimal Discount { get; private set; }
+
+    // Null si el descuento se ingresó como monto fijo. Si se dio como %
+    // (ej. "10% de descuento"), se guarda solo para mostrarlo en el informe
+    // — el cálculo real usa siempre Discount (monto).
+    public decimal? DiscountPercentage { get; private set; }
+
     public decimal LineSubtotal { get; private set; }
     public decimal LineTax { get; private set; }
     public decimal LineTotal { get; private set; }
@@ -41,7 +49,9 @@ public class ServiceOrderItem
         int quantity,
         decimal unitPrice,
         decimal taxRate = 0,
-        bool showOnReport = true)
+        bool showOnReport = true,
+        decimal discount = 0,
+        decimal? discountPercentage = null)
     {
         if (itemType == ServiceOrderItemType.Part && productId is null)
         {
@@ -58,12 +68,12 @@ public class ServiceOrderItem
             CreatedAt = DateTime.UtcNow
         };
 
-        item.SetDetails(description, quantity, unitPrice, taxRate, showOnReport);
+        item.SetDetails(description, quantity, unitPrice, taxRate, showOnReport, discount, discountPercentage);
         return item;
     }
 
-    // Edición de la línea por el técnico (RF-17). Recalcula los montos.
-    public void SetDetails(string description, int quantity, decimal unitPrice, decimal taxRate, bool showOnReport)
+    public void SetDetails(string description, int quantity, decimal unitPrice, decimal taxRate, bool showOnReport,
+        decimal discount = 0, decimal? discountPercentage = null)
     {
         if (string.IsNullOrWhiteSpace(description))
         {
@@ -85,13 +95,27 @@ public class ServiceOrderItem
             throw new DomainException("El impuesto no puede ser negativo.");
         }
 
+        if (discount < 0)
+        {
+            throw new DomainException("El descuento no puede ser negativo.");
+        }
+
+        var grossSubtotal = Round(unitPrice * quantity);
+
+        if (discount >= grossSubtotal)
+        {
+            throw new DomainException("El descuento no puede ser mayor o igual al subtotal de la línea.");
+        }
+
         Description = description.Trim();
         Quantity = quantity;
         UnitPrice = unitPrice;
         TaxRate = taxRate;
         ShowOnReport = showOnReport;
+        Discount = discount;
+        DiscountPercentage = discountPercentage;
 
-        LineSubtotal = Round(unitPrice * quantity);
+        LineSubtotal = grossSubtotal - discount;
         LineTax = Round(LineSubtotal * taxRate / 100m);
         LineTotal = LineSubtotal + LineTax;
     }

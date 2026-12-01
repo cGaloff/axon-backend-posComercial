@@ -570,6 +570,15 @@ public class PdfService : IPdfService
                                     table.Cell().Text(item.Description).FontSize(8);
                                     table.Cell().AlignRight().Text(item.Quantity.ToString()).FontSize(8);
                                     table.Cell().AlignRight().Text(item.LineTotal.ToString("N0", CopCulture)).FontSize(8);
+
+                                    if (item.Discount > 0)
+                                    {
+                                        var discLabel = item.DiscountPercentage.HasValue
+                                            ? $"Desc: ({item.DiscountPercentage.Value:0.##}%)"
+                                            : "Desc:";
+                                        table.Cell().ColumnSpan(2).Text(discLabel).FontSize(7).FontColor(Colors.Grey.Darken2);
+                                        table.Cell().AlignRight().Text($"-{item.Discount.ToString("N0", CopCulture)}").FontSize(7).FontColor(Colors.Grey.Darken2);
+                                    }
                                 }
                             });
                         });
