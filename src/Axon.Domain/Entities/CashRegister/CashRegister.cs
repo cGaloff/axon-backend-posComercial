@@ -30,4 +30,35 @@ public class CashRegister
             IsActive = true
         };
     }
+
+    public void Update(string name, string description)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            throw new DomainException("El nombre de la caja es obligatorio.");
+        }
+
+        Name = name;
+        Description = description;
+    }
+
+    public void SetDefault(bool isDefault)
+    {
+        IsDefault = isDefault;
+    }
+
+    public void Deactivate()
+    {
+        if (IsDefault)
+        {
+            throw new DomainException("No se puede desactivar la caja por defecto.");
+        }
+
+        IsActive = false;
+    }
+
+    public void Activate()
+    {
+        IsActive = true;
+    }
 }

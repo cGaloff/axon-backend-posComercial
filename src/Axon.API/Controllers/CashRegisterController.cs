@@ -32,6 +32,33 @@ public class CashRegisterController : ControllerBase
         return Ok(ApiResponse<List<CashRegisterDto>>.Ok(result));
     }
 
+    [HttpPost]
+    [RequirePermission("cash_register:write")]
+    public async Task<IActionResult> CreateCashRegister(CreateCashRegisterRequest request)
+    {
+        var id = await _mediator.Send(new CreateCashRegisterCommand(request.Name, request.Description));
+
+        return StatusCode(StatusCodes.Status201Created, ApiResponse<Guid>.Ok(id, "Caja creada"));
+    }
+
+    [HttpPut("{id:guid}")]
+    [RequirePermission("cash_register:write")]
+    public async Task<IActionResult> UpdateCashRegister(Guid id, UpdateCashRegisterRequest request)
+    {
+        await _mediator.Send(new UpdateCashRegisterCommand(id, request.Name, request.Description));
+
+        return Ok(ApiResponse<string>.Ok("ok", "Caja actualizada"));
+    }
+
+    [HttpPatch("{id:guid}/toggle")]
+    [RequirePermission("cash_register:write")]
+    public async Task<IActionResult> ToggleCashRegister(Guid id, ToggleCashRegisterRequest request)
+    {
+        await _mediator.Send(new ToggleCashRegisterCommand(id, request.Active));
+
+        return Ok(ApiResponse<string>.Ok("ok", request.Active ? "Caja activada" : "Caja desactivada"));
+    }
+
     [HttpGet("sessions")]
     [RequirePermission("cash_register:read", "reports:read")]
     public async Task<IActionResult> GetSessionsHistory(
