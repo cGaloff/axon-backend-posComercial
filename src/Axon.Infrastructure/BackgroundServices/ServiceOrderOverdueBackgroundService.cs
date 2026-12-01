@@ -53,16 +53,18 @@ public class ServiceOrderOverdueBackgroundService : BackgroundService
 
     private async Task SweepAllTenantsAsync(CancellationToken ct)
     {
-        List<(string Slug, string SchemaName, string BusinessName)> tenants;
+        var tenants = Array.Empty<(string Slug, string SchemaName, string BusinessName)>();
 
         using (var masterScope = _scopeFactory.CreateScope())
         {
             var masterDb = masterScope.ServiceProvider.GetRequiredService<AppDbContext>();
-            tenants = await masterDb.Tenants
+            tenants = (await masterDb.Tenants
                 .AsNoTracking()
                 .Where(t => t.IsActive)
-                .Select(t => ValueTuple.Create(t.Slug, t.SchemaName, t.BusinessName))
-                .ToListAsync(ct);
+                .Select(t => new { t.Slug, t.SchemaName, t.BusinessName })
+                .ToListAsync(ct))
+                .Select(t => (t.Slug, t.SchemaName, t.BusinessName))
+                .ToArray();
         }
 
         foreach (var (slug, schema, business) in tenants)
