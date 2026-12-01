@@ -23,21 +23,46 @@ public class CreateServiceOrderCommandHandler : IRequestHandler<CreateServiceOrd
 
     public async Task<Guid> Handle(CreateServiceOrderCommand request, CancellationToken cancellationToken)
     {
-        // El contacto se congela en la orden (RF-05). Si viene del directorio, se
-        // toma de ahí; si no, de los campos sueltos del request.
         var name = request.CustomerName;
         var email = request.CustomerEmail;
         var phone = request.CustomerPhone;
+        var customerId = request.CustomerId;
 
-        if (request.CustomerId is not null)
+        if (customerId is not null)
         {
             var customer = await _dbContext.ServiceCustomers
-                .FirstOrDefaultAsync(c => c.Id == request.CustomerId.Value, cancellationToken)
+                .FirstOrDefaultAsync(c => c.Id == customerId.Value, cancellationToken)
                 ?? throw new DomainException("Cliente no encontrado.");
 
             name = customer.Name;
             email ??= customer.Email;
             phone ??= customer.Phone;
+        }
+        else if (!string.IsNullOrWhiteSpace(name))
+        {
+            var doc = request.CustomerDocumentNumber?.Trim();
+            var ph = phone?.Trim();
+            var em = email?.Trim();
+
+            var existingCustomer = await _dbContext.ServiceCustomers
+                .Where(c => c.IsActive)
+                .Where(c =>
+                    (!string.IsNullOrEmpty(doc) && c.DocumentNumber == doc) ||
+                    (!string.IsNullOrEmpty(ph) && c.Phone == ph) ||
+                    (!string.IsNullOrEmpty(em) && c.Email == em))
+                .FirstOrDefaultAsync(cancellationToken);
+
+            if (existingCustomer is not null)
+            {
+                customerId = existingCustomer.Id;
+            }
+            else
+            {
+                var newCustomer = ServiceCustomer.Create(
+                    name, request.CustomerDocumentNumber, email, phone);
+                _dbContext.ServiceCustomers.Add(newCustomer);
+                customerId = newCustomer.Id;
+            }
         }
 
         var equipmentType = request.Equipment?.Type;
@@ -50,7 +75,7 @@ public class CreateServiceOrderCommandHandler : IRequestHandler<CreateServiceOrd
             _currentUser.UserId,
             request.ReportedProblem,
             name ?? string.Empty,
-            request.CustomerId,
+            customerId,
             email,
             phone,
             equipmentType,

@@ -37,6 +37,7 @@ public class SalesController : ControllerBase
             request.CustomerId,
             request.CustomerName,
             request.CustomerEmail,
+            request.CustomerPhone,
             request.Notes,
             request.CustomerDocumentType,
             request.CustomerDocumentNumber,

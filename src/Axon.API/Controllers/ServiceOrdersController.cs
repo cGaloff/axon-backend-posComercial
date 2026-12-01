@@ -106,8 +106,8 @@ public class ServiceOrdersController : ControllerBase
 
         var id = await _mediator.Send(new CreateServiceOrderCommand(
             request.CustomerId, request.CustomerName, request.CustomerEmail, request.CustomerPhone,
-            request.ReportedProblem, equipment, request.ServiceAddress, request.Notes,
-            request.PromisedAt, request.AssignedUserId));
+            request.CustomerDocumentNumber, request.ReportedProblem, equipment, request.ServiceAddress,
+            request.Notes, request.PromisedAt, request.AssignedUserId));
 
         return Ok(ApiResponse<Guid>.Ok(id, "Orden creada"));
     }

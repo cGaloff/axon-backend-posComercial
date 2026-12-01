@@ -13,6 +13,7 @@ public record CreateServiceOrderRequest(
     string? CustomerName,
     string? CustomerEmail,
     string? CustomerPhone,
+    string? CustomerDocumentNumber,
     string ReportedProblem,
     ServiceOrderEquipmentRequest? Equipment,
     string? ServiceAddress,

@@ -95,13 +95,22 @@ public class ProcessSaleCommandHandler : IRequestHandler<ProcessSaleCommand, Pro
 
         var customerId = request.CustomerId;
 
-        if (customerId is null && !string.IsNullOrWhiteSpace(request.CustomerName)
-            && request.CustomerName != Sale.DefaultCustomerName)
+        var hasCustomerData = !string.IsNullOrWhiteSpace(request.CustomerName)
+            && request.CustomerName != Sale.DefaultCustomerName;
+
+        if (customerId is null && hasCustomerData)
         {
-            var existingCustomer = !string.IsNullOrWhiteSpace(request.CustomerDocumentNumber)
-                ? await _dbContext.ServiceCustomers
-                    .FirstOrDefaultAsync(c => c.DocumentNumber == request.CustomerDocumentNumber && c.IsActive, cancellationToken)
-                : null;
+            var doc = request.CustomerDocumentNumber?.Trim();
+            var phone = request.CustomerPhone?.Trim();
+            var email = request.CustomerEmail?.Trim();
+
+            var existingCustomer = await _dbContext.ServiceCustomers
+                .Where(c => c.IsActive)
+                .Where(c =>
+                    (!string.IsNullOrEmpty(doc) && c.DocumentNumber == doc) ||
+                    (!string.IsNullOrEmpty(phone) && c.Phone == phone) ||
+                    (!string.IsNullOrEmpty(email) && c.Email == email))
+                .FirstOrDefaultAsync(cancellationToken);
 
             if (existingCustomer is not null)
             {
@@ -113,7 +122,7 @@ public class ProcessSaleCommandHandler : IRequestHandler<ProcessSaleCommand, Pro
                     request.CustomerName,
                     request.CustomerDocumentNumber,
                     request.CustomerEmail,
-                    phone: null);
+                    request.CustomerPhone);
                 _dbContext.ServiceCustomers.Add(newCustomer);
                 customerId = newCustomer.Id;
             }

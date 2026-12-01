@@ -23,7 +23,7 @@ public class ServiceOrderHandlersTests
 
         var id = await handler.Handle(new CreateServiceOrderCommand(
             CustomerId: null, CustomerName: "Juan Pérez", CustomerEmail: "juan@test.com", CustomerPhone: null,
-            ReportedProblem: "No enciende",
+            CustomerDocumentNumber: null, ReportedProblem: "No enciende",
             Equipment: new ServiceOrderEquipmentInput("celular", "Samsung", "A54", null, null, "1234"),
             ServiceAddress: null, Notes: null, PromisedAt: null, AssignedUserId: null),
             CancellationToken.None);
@@ -49,7 +49,7 @@ public class ServiceOrderHandlersTests
 
         await handler.Handle(new CreateServiceOrderCommand(
             CustomerId: cliente.Id, CustomerName: null, CustomerEmail: null, CustomerPhone: null,
-            ReportedProblem: "Pantalla rota", Equipment: null,
+            CustomerDocumentNumber: null, ReportedProblem: "Pantalla rota", Equipment: null,
             ServiceAddress: null, Notes: null, PromisedAt: null, AssignedUserId: null),
             CancellationToken.None);
 
@@ -67,7 +67,7 @@ public class ServiceOrderHandlersTests
 
         await Assert.ThrowsAsync<DomainException>(() => handler.Handle(new CreateServiceOrderCommand(
             CustomerId: Guid.NewGuid(), CustomerName: null, CustomerEmail: null, CustomerPhone: null,
-            ReportedProblem: "X", Equipment: null, ServiceAddress: null, Notes: null,
+            CustomerDocumentNumber: null, ReportedProblem: "X", Equipment: null, ServiceAddress: null, Notes: null,
             PromisedAt: null, AssignedUserId: null), CancellationToken.None));
     }
 

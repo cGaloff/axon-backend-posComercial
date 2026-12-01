@@ -17,6 +17,7 @@ public record ProcessSaleRequest(
     Guid? CustomerId,
     string? CustomerName,
     string? CustomerEmail,
+    string? CustomerPhone,
     string? Notes,
     CustomerDocumentType? CustomerDocumentType = null,
     string? CustomerDocumentNumber = null,

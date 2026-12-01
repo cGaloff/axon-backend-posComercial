@@ -15,6 +15,7 @@ public record CreateServiceOrderCommand(
     string? CustomerName,
     string? CustomerEmail,
     string? CustomerPhone,
+    string? CustomerDocumentNumber,
     string ReportedProblem,
     ServiceOrderEquipmentInput? Equipment,
     string? ServiceAddress,

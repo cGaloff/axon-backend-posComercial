@@ -22,7 +22,8 @@ public record ProcessSaleCommand(
     Guid? CustomerId,
     string? CustomerName,
     string? CustomerEmail,
-    string? Notes,
+    string? CustomerPhone = null,
+    string? Notes = null,
     CustomerDocumentType? CustomerDocumentType = null,
     string? CustomerDocumentNumber = null,
     // Descuento a TODA la venta (además de los descuentos por producto en
