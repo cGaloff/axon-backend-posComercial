@@ -89,9 +89,11 @@ builder.Services.AddCors(options =>
     {
         // Sin AllowCredentials: el frontend manda el JWT en el header Authorization,
         // no en cookies, así que no hace falta habilitar el modo de credenciales de CORS.
-        policy.WithOrigins(allowedOrigins)
-            .AllowAnyHeader()
-            .AllowAnyMethod();
+        // "*" como origen único → AllowAnyOrigin (WithOrigins("*") no funciona en ASP.NET).
+        if (allowedOrigins is ["*"])
+            policy.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod();
+        else
+            policy.WithOrigins(allowedOrigins).AllowAnyHeader().AllowAnyMethod();
     });
 });
 
