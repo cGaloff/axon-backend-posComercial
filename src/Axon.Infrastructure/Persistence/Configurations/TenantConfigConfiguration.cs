@@ -58,6 +58,7 @@ public class TenantConfigConfiguration : IEntityTypeConfiguration<TenantConfig>
             .HasDefaultValue(false);
 
         builder.Property(c => c.WhatsAppMessageTemplate)
+            .HasColumnName("whatsapp_message_template")
             .HasMaxLength(1000);
     }
 }
