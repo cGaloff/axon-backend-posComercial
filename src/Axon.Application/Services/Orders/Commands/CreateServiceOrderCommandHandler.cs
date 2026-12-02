@@ -61,6 +61,7 @@ public class CreateServiceOrderCommandHandler : IRequestHandler<CreateServiceOrd
                 var newCustomer = ServiceCustomer.Create(
                     name, request.CustomerDocumentNumber, email, phone);
                 _dbContext.ServiceCustomers.Add(newCustomer);
+                await _unitOfWork.CommitAsync(cancellationToken);
                 customerId = newCustomer.Id;
             }
         }

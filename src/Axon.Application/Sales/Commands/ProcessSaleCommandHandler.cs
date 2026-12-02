@@ -75,7 +75,7 @@ public class ProcessSaleCommandHandler : IRequestHandler<ProcessSaleCommand, Pro
         {
             var product = productsById[productId];
 
-            if (product.Stock < requestedQuantity)
+            if (!product.IsInfiniteStock && product.Stock < requestedQuantity)
             {
                 throw new DomainException(
                     $"Stock insuficiente para {product.Name}. Disponible: {product.Stock}, solicitado: {requestedQuantity}");
@@ -124,6 +124,7 @@ public class ProcessSaleCommandHandler : IRequestHandler<ProcessSaleCommand, Pro
                     request.CustomerEmail,
                     request.CustomerPhone);
                 _dbContext.ServiceCustomers.Add(newCustomer);
+                await _unitOfWork.CommitAsync(cancellationToken);
                 customerId = newCustomer.Id;
             }
         }
