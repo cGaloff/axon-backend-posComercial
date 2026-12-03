@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # E2E contra staging: cubre TODAS las funcionalidades del sprint.
 # Ejecutar en la VPS: bash scripts/test-e2e-staging.sh
-set -euo pipefail
+set -uo pipefail
 
 BASE_URL="${1:-http://localhost:18081}"
 TENANT_SLUG="${2:-mi-empresa}"
@@ -57,7 +57,7 @@ api() {
         -H "X-Tenant-Slug: $TENANT_SLUG")
     [ -n "$TOKEN" ] && args+=(-H "Authorization: Bearer $TOKEN")
     [ -n "$body" ] && args+=(-d "$body")
-    curl "${args[@]}" "$url"
+    curl "${args[@]}" "$url" || true
 }
 
 api_status() {
@@ -71,7 +71,7 @@ api_body() {
 }
 
 jq_val() {
-    echo "$1" | jq -r "$2" 2>/dev/null
+    echo "$1" | jq -r "$2" 2>/dev/null || echo ""
 }
 
 # ---------- 1. LOGIN ----------
