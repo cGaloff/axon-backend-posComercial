@@ -284,11 +284,38 @@ public class InventoryController : ControllerBase
 
     [HttpGet("units")]
     [RequirePermission("inventory:read")]
-    public async Task<IActionResult> GetUnits()
+    public async Task<IActionResult> GetUnits([FromQuery] bool includeInactive = false)
     {
-        var result = await _mediator.Send(new GetUnitsQuery());
+        var result = await _mediator.Send(new GetUnitsQuery(includeInactive));
 
         return Ok(ApiResponse<List<UnitDto>>.Ok(result));
+    }
+
+    [HttpPost("units")]
+    [RequirePermission("inventory:write")]
+    public async Task<IActionResult> CreateUnit(CreateUnitRequest request)
+    {
+        var id = await _mediator.Send(new CreateUnitCommand(request.Name, request.Abbreviation));
+
+        return StatusCode(StatusCodes.Status201Created, ApiResponse<Guid>.Ok(id, "Unidad creada exitosamente"));
+    }
+
+    [HttpPut("units/{id:guid}")]
+    [RequirePermission("inventory:write")]
+    public async Task<IActionResult> UpdateUnit(Guid id, UpdateUnitRequest request)
+    {
+        await _mediator.Send(new UpdateUnitCommand(id, request.Name, request.Abbreviation));
+
+        return Ok(ApiResponse<string>.Ok("ok", "Unidad actualizada exitosamente"));
+    }
+
+    [HttpPatch("units/{id:guid}/toggle")]
+    [RequirePermission("inventory:write")]
+    public async Task<IActionResult> ToggleUnit(Guid id)
+    {
+        await _mediator.Send(new ToggleUnitCommand(id));
+
+        return Ok(ApiResponse<string>.Ok("ok", "Estado de la unidad actualizado"));
     }
 
     [HttpGet("warehouses")]

@@ -15,8 +15,14 @@ public class GetUnitsQueryHandler : IRequestHandler<GetUnitsQuery, List<UnitDto>
 
     public async Task<List<UnitDto>> Handle(GetUnitsQuery request, CancellationToken cancellationToken)
     {
-        return await _dbContext.Units
-            .Where(u => u.IsActive)
+        var query = _dbContext.Units.AsQueryable();
+
+        if (!request.IncludeInactive)
+        {
+            query = query.Where(u => u.IsActive);
+        }
+
+        return await query
             .OrderBy(u => u.Name)
             .Select(u => new UnitDto(u.Id, u.Name, u.Abbreviation, u.IsActive))
             .ToListAsync(cancellationToken);

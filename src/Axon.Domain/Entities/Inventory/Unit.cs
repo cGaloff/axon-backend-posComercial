@@ -33,4 +33,30 @@ public class Unit
             IsActive = true
         };
     }
+
+    public void Update(string name, string abbreviation)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            throw new DomainException("El nombre de la unidad es obligatorio.");
+        }
+
+        if (string.IsNullOrWhiteSpace(abbreviation))
+        {
+            throw new DomainException("La abreviatura de la unidad es obligatoria.");
+        }
+
+        Name = name;
+        Abbreviation = abbreviation;
+    }
+
+    public void Deactivate()
+    {
+        IsActive = false;
+    }
+
+    public void Reactivate()
+    {
+        IsActive = true;
+    }
 }
