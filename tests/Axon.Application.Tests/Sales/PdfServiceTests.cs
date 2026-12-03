@@ -33,7 +33,7 @@ public class PdfServiceTests
         var item = SaleItem.Create(
             sale.Id, Guid.NewGuid(), "Camiseta Básica Hombre", "CAM-001",
             unitPrice: 39900m, quantity: 1, discount: 0,
-            appliedTaxes: new[] { (iva.Id, "IVA", 19m) });
+            appliedTaxes: new[] { (iva.Id, "IVA", 19m, (decimal?)null) });
         sale.AddItem(item);
         sale.AddPayment(SalePayment.Create(sale.Id, PaymentMethod.Cash, sale.Total, amountTendered: sale.Total));
 
@@ -94,11 +94,11 @@ public class PdfServiceTests
         var taxedItem = SaleItem.Create(
             sale.Id, Guid.NewGuid(), "Producto Gravado", "SKU-001",
             unitPrice: 100000m, quantity: 1, discount: 0,
-            appliedTaxes: new[] { (iva.Id, "IVA", 19m) });
+            appliedTaxes: new[] { (iva.Id, "IVA", 19m, (decimal?)null) });
         var exemptItem = SaleItem.Create(
             sale.Id, Guid.NewGuid(), "Producto Exento", "SKU-002",
             unitPrice: 50000m, quantity: 1, discount: 0,
-            appliedTaxes: new[] { (iva.Id, "IVA", 0m) });
+            appliedTaxes: new[] { (iva.Id, "IVA", 0m, (decimal?)null) });
 
         sale.AddItem(taxedItem);
         sale.AddItem(exemptItem);

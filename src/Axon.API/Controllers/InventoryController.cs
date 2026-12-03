@@ -100,7 +100,9 @@ public class InventoryController : ControllerBase
             request.DiscountPercentage,
             request.DiscountPrice2,
             request.IsInfiniteStock,
-            request.ExpirationDate);
+            request.ExpirationDate,
+            request.VolumeInMl,
+            request.SugarGramsPerHundredMl);
 
         var id = await _mediator.Send(command);
 
@@ -234,7 +236,9 @@ public class InventoryController : ControllerBase
             request.DiscountPercentage,
             request.DiscountPrice2,
             request.IsInfiniteStock,
-            request.ExpirationDate);
+            request.ExpirationDate,
+            request.VolumeInMl,
+            request.SugarGramsPerHundredMl);
 
         await _mediator.Send(command);
 

@@ -52,7 +52,9 @@ public class GetProductByIdQueryHandler : IRequestHandler<GetProductByIdQuery, P
                 p.DiscountPercentage,
                 p.DiscountPrice2,
                 p.IsInfiniteStock,
-                p.ExpirationDate))
+                p.ExpirationDate,
+                p.VolumeInMl,
+                p.SugarGramsPerHundredMl))
             .SingleOrDefaultAsync(cancellationToken);
 
         if (product is null)

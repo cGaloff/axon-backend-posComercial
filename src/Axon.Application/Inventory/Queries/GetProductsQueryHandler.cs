@@ -100,7 +100,9 @@ public class GetProductsQueryHandler : IRequestHandler<GetProductsQuery, PagedRe
                 p.DiscountPercentage,
                 p.DiscountPrice2,
                 p.IsInfiniteStock,
-                p.ExpirationDate))
+                p.ExpirationDate,
+                p.VolumeInMl,
+                p.SugarGramsPerHundredMl))
             .Skip((request.Page - 1) * request.PageSize)
             .Take(request.PageSize)
             .ToListAsync(cancellationToken);

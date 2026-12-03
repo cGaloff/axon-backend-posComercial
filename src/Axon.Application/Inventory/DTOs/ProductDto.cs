@@ -33,7 +33,9 @@ public record ProductDto(
     decimal? DiscountPercentage,
     decimal? DiscountPrice2,
     bool IsInfiniteStock,
-    DateOnly? ExpirationDate);
+    DateOnly? ExpirationDate,
+    decimal? VolumeInMl,
+    decimal? SugarGramsPerHundredMl);
 
 // Code es el valor del enum fijo (TaxCode, ver GetTaxTypesQuery) para que el
 // frontend pueda identificar/interpretar el impuesto (p. ej. saber que es IVA

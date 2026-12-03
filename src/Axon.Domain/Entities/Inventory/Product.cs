@@ -36,6 +36,8 @@ public class Product
     public decimal? DiscountPrice2 { get; private set; }
     public bool IsInfiniteStock { get; private set; }
     public DateOnly? ExpirationDate { get; private set; }
+    public decimal? VolumeInMl { get; private set; }
+    public decimal? SugarGramsPerHundredMl { get; private set; }
 
     public IReadOnlyList<ProductTax> Taxes => _taxes;
 
@@ -154,7 +156,9 @@ public class Product
         decimal? discountPercentage,
         decimal? discountPrice2,
         bool isInfiniteStock,
-        DateOnly? expirationDate)
+        DateOnly? expirationDate,
+        decimal? volumeInMl = null,
+        decimal? sugarGramsPerHundredMl = null)
     {
         if (commissionPercentage.HasValue && commissionPercentage.Value < 0)
         {
@@ -185,6 +189,8 @@ public class Product
         DiscountPrice2 = discountPrice2;
         IsInfiniteStock = isInfiniteStock;
         ExpirationDate = expirationDate;
+        VolumeInMl = volumeInMl;
+        SugarGramsPerHundredMl = sugarGramsPerHundredMl;
     }
 
     public void UpdatePrice(decimal newPrice)

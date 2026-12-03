@@ -68,7 +68,8 @@ public class CreateProductCommandHandler : IRequestHandler<CreateProductCommand,
             request.Shelf, request.ShelfRow,
             request.SupplierId,
             request.DiscountPrice, request.DiscountPercentage, request.DiscountPrice2,
-            request.IsInfiniteStock, request.ExpirationDate);
+            request.IsInfiniteStock, request.ExpirationDate,
+            request.VolumeInMl, request.SugarGramsPerHundredMl);
 
         // Taxes representa el estado completo deseado (a diferencia de Attributes,
         // que solo se toca si viene con datos): una lista nula o vacía deja el

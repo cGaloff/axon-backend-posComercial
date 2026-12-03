@@ -56,7 +56,8 @@ public class UpdateProductCommandHandler : IRequestHandler<UpdateProductCommand,
             request.Shelf, request.ShelfRow,
             request.SupplierId,
             request.DiscountPrice, request.DiscountPercentage, request.DiscountPrice2,
-            request.IsInfiniteStock, request.ExpirationDate);
+            request.IsInfiniteStock, request.ExpirationDate,
+            request.VolumeInMl, request.SugarGramsPerHundredMl);
 
         // Taxes representa el estado completo deseado: una lista nula o vacía deja
         // el producto sin ningún impuesto configurado, de forma explícita.

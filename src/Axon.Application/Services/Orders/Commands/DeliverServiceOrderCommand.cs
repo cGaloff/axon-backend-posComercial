@@ -141,8 +141,8 @@ public class DeliverServiceOrderCommandHandler : IRequestHandler<DeliverServiceO
             var unitCost = isPart ? p!.Cost : 0m;
 
             var appliedTaxes = line.TaxRate > 0 && ivaTax is not null
-                ? new[] { (ivaTax.Id, ivaTax.Name, line.TaxRate) }
-                : Enumerable.Empty<(Guid, string, decimal)>();
+                ? new[] { (ivaTax.Id, ivaTax.Name, line.TaxRate, (decimal?)null) }
+                : Enumerable.Empty<(Guid, string, decimal, decimal?)>();
 
             var saleItem = SaleItem.Create(
                 saleId: sale.Id,

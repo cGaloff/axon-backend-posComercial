@@ -15,7 +15,7 @@ public class IssueInvoiceCommandHandlerTests
         var item = SaleItem.Create(
             sale.Id, Guid.NewGuid(), "Producto de prueba", "SKU-001",
             unitPrice: 119m, quantity: 1,
-            appliedTaxes: new[] { (taxTypeId, taxTypeName, 19m) });
+            appliedTaxes: new[] { (taxTypeId, taxTypeName, 19m, (decimal?)null) });
         sale.AddItem(item);
         sale.AddPayment(SalePayment.Create(sale.Id, PaymentMethod.Cash, sale.Total));
         return sale;

@@ -25,6 +25,8 @@ public record CreateProductRequest(
     decimal? DiscountPercentage = null,
     decimal? DiscountPrice2 = null,
     bool IsInfiniteStock = false,
-    DateOnly? ExpirationDate = null);
+    DateOnly? ExpirationDate = null,
+    decimal? VolumeInMl = null,
+    decimal? SugarGramsPerHundredMl = null);
 
 public record ProductTaxRequestDto(Guid TaxTypeId, decimal Percentage);

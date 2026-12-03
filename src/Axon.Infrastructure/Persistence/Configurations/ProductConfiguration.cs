@@ -72,6 +72,12 @@ public class ProductConfiguration : IEntityTypeConfiguration<Product>
             .HasForeignKey(p => p.UnitId)
             .OnDelete(DeleteBehavior.Restrict);
 
+        builder.Property(p => p.VolumeInMl)
+            .HasColumnType("decimal(10,2)");
+
+        builder.Property(p => p.SugarGramsPerHundredMl)
+            .HasColumnType("decimal(6,2)");
+
         builder.Property(p => p.IsActive)
             .HasDefaultValue(true);
 

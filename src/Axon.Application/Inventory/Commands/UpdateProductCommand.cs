@@ -27,4 +27,6 @@ public record UpdateProductCommand(
     decimal? DiscountPercentage = null,
     decimal? DiscountPrice2 = null,
     bool IsInfiniteStock = false,
-    DateOnly? ExpirationDate = null) : IRequest<MediatRUnit>;
+    DateOnly? ExpirationDate = null,
+    decimal? VolumeInMl = null,
+    decimal? SugarGramsPerHundredMl = null) : IRequest<MediatRUnit>;

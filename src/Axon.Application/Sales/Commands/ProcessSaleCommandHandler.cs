@@ -4,6 +4,7 @@ using Axon.Domain.Entities.CashRegister;
 using Axon.Domain.Entities.Inventory;
 using Axon.Domain.Entities.Sales;
 using Axon.Domain.Entities.Services;
+using Axon.Domain.Entities.Taxes;
 using Axon.Domain.Exceptions;
 using Axon.Domain.Interfaces;
 using MediatR;
@@ -91,7 +92,8 @@ public class ProcessSaleCommandHandler : IRequestHandler<ProcessSaleCommand, Pro
 
         // Catálogo completo de impuestos del tenant, para resolver el nombre que se
         // snapshotea en cada línea de venta junto al porcentaje vigente del producto.
-        var taxTypeNames = await _dbContext.TaxTypes.ToDictionaryAsync(t => t.Id, t => t.Name, cancellationToken);
+        var taxTypeLookup = await _dbContext.TaxTypes
+            .ToDictionaryAsync(t => t.Id, t => new { t.Name, t.Code }, cancellationToken);
 
         var customerId = request.CustomerId;
 
@@ -258,7 +260,21 @@ public class ProcessSaleCommandHandler : IRequestHandler<ProcessSaleCommand, Pro
             // responsable de IVA no quiere cobrarlo, simplemente no debe asignar ese
             // TaxType a sus productos (ver resumen de diseño del prompt 3).
             var appliedTaxes = product.Taxes
-                .Select(pt => (pt.TaxTypeId, taxTypeNames.GetValueOrDefault(pt.TaxTypeId, string.Empty), pt.Percentage))
+                .Select(pt =>
+                {
+                    var info = taxTypeLookup.GetValueOrDefault(pt.TaxTypeId);
+                    var name = info?.Name ?? string.Empty;
+
+                    if (info?.Code == TaxCode.Ibua
+                        && product.VolumeInMl.HasValue
+                        && product.SugarGramsPerHundredMl.HasValue)
+                    {
+                        var fixedPerUnit = IbuaCalculator.PerUnit(product.VolumeInMl.Value, product.SugarGramsPerHundredMl.Value);
+                        return (pt.TaxTypeId, name, 0m, (decimal?)fixedPerUnit);
+                    }
+
+                    return (pt.TaxTypeId, name, pt.Percentage, (decimal?)null);
+                })
                 .ToList();
 
             var saleItem = SaleItem.Create(

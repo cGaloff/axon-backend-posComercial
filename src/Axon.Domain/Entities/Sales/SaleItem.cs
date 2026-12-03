@@ -68,7 +68,7 @@ public class SaleItem
         decimal? discountPercentage = null,
         decimal generalDiscountShare = 0,
         decimal unitCost = 0,
-        IEnumerable<(Guid TaxTypeId, string TaxTypeName, decimal Percentage)>? appliedTaxes = null)
+        IEnumerable<(Guid TaxTypeId, string TaxTypeName, decimal Percentage, decimal? FixedAmountPerUnit)>? appliedTaxes = null)
     {
         if (quantity <= 0)
         {
@@ -107,20 +107,19 @@ public class SaleItem
             throw new DomainException("El descuento no puede ser mayor al subtotal");
         }
 
-        var taxes = (appliedTaxes ?? Enumerable.Empty<(Guid, string, decimal)>()).ToList();
-        var totalTaxRate = taxes.Sum(t => t.Percentage);
+        var taxes = (appliedTaxes ?? Enumerable.Empty<(Guid, string, decimal, decimal?)>()).ToList();
+        var percentageTaxRate = taxes.Where(t => t.FixedAmountPerUnit is null).Sum(t => t.Percentage);
+        var totalFixedTax = taxes.Where(t => t.FixedAmountPerUnit is not null).Sum(t => t.FixedAmountPerUnit!.Value * quantity);
 
-        // Subtotal incluye todos los impuestos aplicados (precio final que paga el
-        // cliente); SubtotalBase es la base gravable obtenida al "desquitar" la suma
-        // de tasas del subtotal con los dos descuentos ya aplicados (manual por
-        // producto + la porción del descuento general que le tocó a esta línea).
         var subtotal = grossSubtotal - discount - generalDiscountShare;
-        var subtotalBase = subtotal / (1 + totalTaxRate / 100);
+        var subtotalBase = (subtotal - totalFixedTax) / (1 + percentageTaxRate / 100);
 
         var id = Guid.NewGuid();
 
         var taxSnapshots = taxes
-            .Select(t => SaleItemTax.Create(id, t.TaxTypeId, t.TaxTypeName, t.Percentage, subtotalBase * t.Percentage / 100))
+            .Select(t => t.FixedAmountPerUnit is not null
+                ? SaleItemTax.Create(id, t.TaxTypeId, t.TaxTypeName, 0m, t.FixedAmountPerUnit.Value * quantity)
+                : SaleItemTax.Create(id, t.TaxTypeId, t.TaxTypeName, t.Percentage, subtotalBase * t.Percentage / 100))
             .ToList();
 
         var item = new SaleItem

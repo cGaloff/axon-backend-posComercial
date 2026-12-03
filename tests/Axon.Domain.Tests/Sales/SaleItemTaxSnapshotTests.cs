@@ -26,7 +26,7 @@ public class SaleItemTaxSnapshotTests
         var item = SaleItem.Create(
             Guid.NewGuid(), Guid.NewGuid(), "Producto", "SKU-001",
             unitPrice: 119m, quantity: 1,
-            appliedTaxes: new[] { (ivaId, "IVA", 19m) });
+            appliedTaxes: new[] { (ivaId, "IVA", 19m, (decimal?)null) });
 
         Assert.Equal(119m, item.Subtotal);
         Assert.Equal(100m, item.SubtotalBase);
@@ -50,7 +50,7 @@ public class SaleItemTaxSnapshotTests
         var item = SaleItem.Create(
             Guid.NewGuid(), Guid.NewGuid(), "Producto", "SKU-001",
             unitPrice: 120m, quantity: 1,
-            appliedTaxes: new[] { (ivaId, "IVA", 19m), (icaId, "ICA", 1m) });
+            appliedTaxes: new[] { (ivaId, "IVA", 19m, (decimal?)null), (icaId, "ICA", 1m, (decimal?)null) });
 
         Assert.Equal(120m, item.Subtotal);
         Assert.Equal(100m, item.SubtotalBase);
@@ -77,7 +77,7 @@ public class SaleItemTaxSnapshotTests
         product.SetTaxes(new[] { (ivaId, 19m) });
 
         var appliedTaxesAtSaleTime = product.Taxes
-            .Select(t => (t.TaxTypeId, "IVA", t.Percentage))
+            .Select(t => (t.TaxTypeId, "IVA", t.Percentage, (decimal?)null))
             .ToList();
 
         var item = SaleItem.Create(

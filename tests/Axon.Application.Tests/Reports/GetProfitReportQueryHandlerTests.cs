@@ -27,7 +27,7 @@ public class GetProfitReportQueryHandlerTests
         var iphone = SaleItem.Create(
             sale.Id, Guid.NewGuid(), "iPhone", "SKU-IPHONE",
             unitPrice: 130000m, quantity: 1, discount: 11000m, unitCost: 60000m,
-            appliedTaxes: new[] { (iva.Id, "IVA", 19m) });
+            appliedTaxes: new[] { (iva.Id, "IVA", 19m, (decimal?)null) });
         sale.AddItem(iphone);
 
         // Motorola: 50.000 sin descuento ni impuesto; costo 20.000 -> ganancia

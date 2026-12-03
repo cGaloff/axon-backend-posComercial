@@ -43,7 +43,7 @@ public class SaleItemGeneralDiscountTests
             Guid.NewGuid(), Guid.NewGuid(), "Producto", "SKU-001",
             unitPrice: 238m, quantity: 1,
             generalDiscountShare: 119m,
-            appliedTaxes: new[] { (ivaId, "IVA", 19m) });
+            appliedTaxes: new[] { (ivaId, "IVA", 19m, (decimal?)null) });
 
         // Subtotal pasa de 238 a 119 (mitad); la base gravable y el impuesto
         // se recalculan sobre ese subtotal reducido, no sobre el original.
