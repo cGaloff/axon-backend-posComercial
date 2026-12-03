@@ -1,8 +1,11 @@
+using Axon.Domain.Entities.Sales;
+
 namespace Axon.Application.Services.Customers.Queries;
 
 public record ServiceCustomerDto(
     Guid Id,
     string Name,
+    CustomerDocumentType? DocumentType,
     string? DocumentNumber,
     string? Email,
     string? Phone,
@@ -17,6 +20,7 @@ public record ServiceCustomerDto(
 public record ServiceCustomerDetailDto(
     Guid Id,
     string Name,
+    CustomerDocumentType? DocumentType,
     string? DocumentNumber,
     string? Email,
     string? Phone,

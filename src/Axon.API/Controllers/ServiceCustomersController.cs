@@ -46,7 +46,7 @@ public class ServiceCustomersController : ControllerBase
     public async Task<IActionResult> CreateCustomer(CreateServiceCustomerRequest request)
     {
         var id = await _mediator.Send(new CreateServiceCustomerCommand(
-            request.Name, request.DocumentNumber, request.Email, request.Phone));
+            request.Name, request.DocumentType, request.DocumentNumber, request.Email, request.Phone));
 
         return Ok(ApiResponse<Guid>.Ok(id, "Cliente creado"));
     }
@@ -55,7 +55,7 @@ public class ServiceCustomersController : ControllerBase
     public async Task<IActionResult> UpdateCustomer(Guid id, UpdateServiceCustomerRequest request)
     {
         await _mediator.Send(new UpdateServiceCustomerCommand(
-            id, request.Name, request.DocumentNumber, request.Email, request.Phone));
+            id, request.Name, request.DocumentType, request.DocumentNumber, request.Email, request.Phone));
 
         return Ok(ApiResponse<string>.Ok("ok", "Cliente actualizado"));
     }

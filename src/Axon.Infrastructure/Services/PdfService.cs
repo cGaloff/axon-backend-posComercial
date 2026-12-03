@@ -149,13 +149,18 @@ public class PdfService : IPdfService
             column.Item().Text($"Fecha: {localCreatedAt:dd/MM/yyyy}   Hora: {localCreatedAt:HH:mm}");
             column.Item().Text($"Cajero: {cashierName}");
 
-            // Consumidor Final ya queda resuelto por Sale.Create (ver
-            // Sale.DefaultCustomerName); el fallback aquí es solo defensivo para
-            // ventas históricas anteriores a este cambio que puedan tener el campo
-            // en blanco. El documento (C.C./NIT), en cambio, NO tiene default: si
-            // el cliente no lo dio, la línea queda vacía a propósito.
-            column.Item().Text($"Cliente: {(string.IsNullOrWhiteSpace(sale.CustomerName) ? Sale.DefaultCustomerName : sale.CustomerName)}");
-            column.Item().Text($"C.C./NIT: {sale.CustomerDocumentNumber}");
+            var customerName = string.IsNullOrWhiteSpace(sale.CustomerName) ? Sale.DefaultCustomerName : sale.CustomerName;
+            var isConsumidorFinal = customerName == Sale.DefaultCustomerName;
+            var docNumber = isConsumidorFinal ? "222222222222" : sale.CustomerDocumentNumber;
+            var docLabel = sale.CustomerDocumentType switch
+            {
+                CustomerDocumentType.Cc => "Cédula de Ciudadanía",
+                CustomerDocumentType.Nit => "NIT",
+                _ => isConsumidorFinal ? "C.C." : "C.C./NIT"
+            };
+
+            column.Item().Text($"Cliente: {customerName}");
+            column.Item().Text($"{docLabel}: {docNumber}");
 
             column.Item().PaddingTop(2, Unit.Millimetre).Text(DashedLine).FontSize(8).FontColor(Colors.Grey.Darken1);
         });

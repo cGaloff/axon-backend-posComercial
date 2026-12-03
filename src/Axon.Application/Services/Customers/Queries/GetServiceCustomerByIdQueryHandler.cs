@@ -44,7 +44,7 @@ public class GetServiceCustomerByIdQueryHandler
         var totalSalesCount = completedSales.Count;
 
         return new ServiceCustomerDetailDto(
-            customer.Id, customer.Name, customer.DocumentNumber, customer.Email,
+            customer.Id, customer.Name, customer.DocumentType, customer.DocumentNumber, customer.Email,
             customer.Phone, customer.IsActive, customer.CreatedAt,
             totalSalesCount,
             orders.Count,

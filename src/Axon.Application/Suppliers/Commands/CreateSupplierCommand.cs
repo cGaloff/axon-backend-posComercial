@@ -11,4 +11,5 @@ public record CreateSupplierCommand(
     string Phone,
     string Email,
     string? Address,
-    string? City) : IRequest<Guid>;
+    string? City,
+    List<string>? ActivityTypes = null) : IRequest<Guid>;

@@ -17,6 +17,7 @@ public record SupplierDto(
     string Email,
     string? Address,
     string? City,
+    List<string> ActivityTypes,
     bool IsActive,
     int ProductCount,
     decimal TotalDebt);

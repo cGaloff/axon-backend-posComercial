@@ -15,7 +15,7 @@ public class ServiceCustomerHandlersTests
         var handler = new CreateServiceCustomerCommandHandler(db, new FakeUnitOfWork(db));
 
         var id = await handler.Handle(
-            new CreateServiceCustomerCommand("Juan Pérez", "123", "juan@test.com", "3000000000"),
+            new CreateServiceCustomerCommand("Juan Pérez", null, "123", "juan@test.com", "3000000000"),
             CancellationToken.None);
 
         var saved = Assert.Single(db.ServiceCustomers);
@@ -34,7 +34,7 @@ public class ServiceCustomerHandlersTests
 
         var handler = new UpdateServiceCustomerCommandHandler(db, new FakeUnitOfWork(db));
         await handler.Handle(
-            new UpdateServiceCustomerCommand(cliente.Id, "Ana María", "999", "ana@test.com", "3011111111"),
+            new UpdateServiceCustomerCommand(cliente.Id, "Ana María", null, "999", "ana@test.com", "3011111111"),
             CancellationToken.None);
 
         Assert.Equal("Ana María", cliente.Name);
@@ -48,7 +48,7 @@ public class ServiceCustomerHandlersTests
         var handler = new UpdateServiceCustomerCommandHandler(db, new FakeUnitOfWork(db));
 
         await Assert.ThrowsAsync<DomainException>(() => handler.Handle(
-            new UpdateServiceCustomerCommand(Guid.NewGuid(), "X", null, null, null),
+            new UpdateServiceCustomerCommand(Guid.NewGuid(), "X", null, null, null, null),
             CancellationToken.None));
     }
 

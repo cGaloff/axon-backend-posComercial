@@ -60,6 +60,7 @@ public class GetSuppliersQueryHandler : IRequestHandler<GetSuppliersQuery, List<
             s.Email,
             s.Address,
             s.City,
+            s.ActivityTypes,
             s.IsActive,
             productCounts.GetValueOrDefault(s.Id),
             totalReceived.GetValueOrDefault(s.Id) - totalPaid.GetValueOrDefault(s.Id)))

@@ -17,6 +17,10 @@ public class ServiceCustomerConfiguration : IEntityTypeConfiguration<ServiceCust
             .IsRequired()
             .HasMaxLength(200);
 
+        builder.Property(c => c.DocumentType)
+            .HasConversion<string>()
+            .HasMaxLength(10);
+
         builder.Property(c => c.DocumentNumber).HasMaxLength(30);
         builder.Property(c => c.Email).HasMaxLength(200);
         builder.Property(c => c.Phone).HasMaxLength(50);

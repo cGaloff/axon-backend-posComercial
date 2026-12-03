@@ -44,6 +44,7 @@ public class GetSupplierByIdQueryHandler : IRequestHandler<GetSupplierByIdQuery,
             supplier.Email,
             supplier.Address,
             supplier.City,
+            supplier.ActivityTypes,
             supplier.IsActive,
             productCount,
             totalReceived - totalPaid);

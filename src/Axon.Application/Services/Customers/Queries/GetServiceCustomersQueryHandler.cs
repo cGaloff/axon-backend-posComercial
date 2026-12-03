@@ -37,7 +37,7 @@ public class GetServiceCustomersQueryHandler : IRequestHandler<GetServiceCustome
 
         var customers = await query
             .OrderBy(c => c.Name)
-            .Select(c => new { c.Id, c.Name, c.DocumentNumber, c.Email, c.Phone, c.IsActive, c.CreatedAt })
+            .Select(c => new { c.Id, c.Name, c.DocumentType, c.DocumentNumber, c.Email, c.Phone, c.IsActive, c.CreatedAt })
             .ToListAsync(cancellationToken);
 
         var customerIds = customers.Select(c => c.Id).ToList();
@@ -73,7 +73,7 @@ public class GetServiceCustomersQueryHandler : IRequestHandler<GetServiceCustome
             var salesCount = ss?.Count ?? 0;
             var totalSpent = ss?.Total ?? 0m;
             return new ServiceCustomerDto(
-                c.Id, c.Name, c.DocumentNumber, c.Email, c.Phone, c.IsActive, c.CreatedAt,
+                c.Id, c.Name, c.DocumentType, c.DocumentNumber, c.Email, c.Phone, c.IsActive, c.CreatedAt,
                 salesCount,
                 os?.Count ?? 0,
                 totalSpent,

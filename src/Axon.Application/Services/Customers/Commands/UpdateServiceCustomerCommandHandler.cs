@@ -24,7 +24,7 @@ public class UpdateServiceCustomerCommandHandler : IRequestHandler<UpdateService
             .FirstOrDefaultAsync(c => c.Id == request.Id, cancellationToken)
             ?? throw new DomainException("Cliente no encontrado.");
 
-        customer.UpdateContact(request.Name, request.DocumentNumber, request.Email, request.Phone);
+        customer.UpdateContact(request.Name, request.DocumentNumber, request.Email, request.Phone, request.DocumentType);
 
         await _unitOfWork.CommitAsync(cancellationToken);
 

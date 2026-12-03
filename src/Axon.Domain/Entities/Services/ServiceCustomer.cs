@@ -1,3 +1,4 @@
+using Axon.Domain.Entities.Sales;
 using Axon.Domain.Exceptions;
 
 namespace Axon.Domain.Entities.Services;
@@ -9,6 +10,7 @@ public class ServiceCustomer
 {
     public Guid Id { get; private set; }
     public string Name { get; private set; } = string.Empty;
+    public CustomerDocumentType? DocumentType { get; private set; }
     public string? DocumentNumber { get; private set; }
     public string? Email { get; private set; }
     public string? Phone { get; private set; }
@@ -20,7 +22,9 @@ public class ServiceCustomer
     {
     }
 
-    public static ServiceCustomer Create(string name, string? documentNumber, string? email, string? phone)
+    public static ServiceCustomer Create(
+        string name, string? documentNumber, string? email, string? phone,
+        CustomerDocumentType? documentType = null)
     {
         if (string.IsNullOrWhiteSpace(name))
         {
@@ -31,6 +35,7 @@ public class ServiceCustomer
         {
             Id = Guid.NewGuid(),
             Name = name.Trim(),
+            DocumentType = documentType,
             DocumentNumber = Normalize(documentNumber),
             Email = Normalize(email),
             Phone = Normalize(phone),
@@ -39,7 +44,9 @@ public class ServiceCustomer
         };
     }
 
-    public void UpdateContact(string name, string? documentNumber, string? email, string? phone)
+    public void UpdateContact(
+        string name, string? documentNumber, string? email, string? phone,
+        CustomerDocumentType? documentType = null)
     {
         if (string.IsNullOrWhiteSpace(name))
         {
@@ -47,6 +54,7 @@ public class ServiceCustomer
         }
 
         Name = name.Trim();
+        DocumentType = documentType;
         DocumentNumber = Normalize(documentNumber);
         Email = Normalize(email);
         Phone = Normalize(phone);

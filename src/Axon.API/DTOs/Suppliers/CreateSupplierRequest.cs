@@ -12,4 +12,5 @@ public class CreateSupplierRequest
     public string Email { get; set; } = default!;
     public string? Address { get; set; }
     public string? City { get; set; }
+    public List<string>? ActivityTypes { get; set; }
 }

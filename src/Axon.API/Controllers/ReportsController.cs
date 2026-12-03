@@ -49,6 +49,15 @@ public class ReportsController : ControllerBase
         return Ok(ApiResponse<InventorySummaryReportDto>.Ok(result));
     }
 
+    [HttpGet("low-stock-products")]
+    [RequirePermission("reports:read", "inventory:read")]
+    public async Task<IActionResult> GetLowStockProducts()
+    {
+        var result = await _mediator.Send(new GetLowStockProductsQuery());
+
+        return Ok(ApiResponse<List<LowStockProductDto>>.Ok(result));
+    }
+
     [HttpGet("sales-by-employee")]
     [RequirePermission("reports:read", "sales:read")]
     public async Task<IActionResult> GetSalesByEmployee([FromQuery] DateTime fromDate, [FromQuery] DateTime toDate)

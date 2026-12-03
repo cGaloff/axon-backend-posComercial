@@ -85,7 +85,7 @@ public class GetCashSessionsHistoryQueryHandler : IRequestHandler<GetCashSession
 
             var movementDtos = sessionMovements
                 .OrderBy(m => m.CreatedAt)
-                .Select(m => new CashMovementDto(m.Id, m.Type.ToString(), m.Amount, m.Description, m.CreatedAt, m.ReferenceId))
+                .Select(m => new CashMovementDto(m.Id, TranslateMovementType(m.Type), m.Amount, m.Description, m.CreatedAt, m.ReferenceId))
                 .ToList();
 
             return new CashSessionSummaryDto(
@@ -113,4 +113,16 @@ public class GetCashSessionsHistoryQueryHandler : IRequestHandler<GetCashSession
 
         return new PagedResult<CashSessionSummaryDto>(totalCount, request.Page, request.PageSize, items);
     }
+
+    private static string TranslateMovementType(CashMovementType type) => type switch
+    {
+        CashMovementType.CashSale => "Venta en efectivo",
+        CashMovementType.CreditSale => "Venta a crédito",
+        CashMovementType.CardSale => "Venta con tarjeta",
+        CashMovementType.TransferSale => "Venta por transferencia",
+        CashMovementType.ManualIncome => "Monto de apertura",
+        CashMovementType.Expense => "Egreso",
+        CashMovementType.SaleReturn => "Devolución de venta",
+        _ => type.ToString()
+    };
 }

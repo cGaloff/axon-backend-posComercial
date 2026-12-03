@@ -19,7 +19,7 @@ public class CreateServiceCustomerCommandHandler : IRequestHandler<CreateService
     public async Task<Guid> Handle(CreateServiceCustomerCommand request, CancellationToken cancellationToken)
     {
         var customer = ServiceCustomer.Create(
-            request.Name, request.DocumentNumber, request.Email, request.Phone);
+            request.Name, request.DocumentNumber, request.Email, request.Phone, request.DocumentType);
 
         _dbContext.ServiceCustomers.Add(customer);
         await _unitOfWork.CommitAsync(cancellationToken);

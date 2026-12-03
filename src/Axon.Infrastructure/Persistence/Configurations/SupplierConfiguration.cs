@@ -46,6 +46,9 @@ public class SupplierConfiguration : IEntityTypeConfiguration<Supplier>
         builder.Property(s => s.City)
             .HasMaxLength(100);
 
+        builder.Property(s => s.ActivityTypes)
+            .HasColumnType("jsonb");
+
         builder.Property(s => s.IsActive)
             .HasDefaultValue(true);
     }

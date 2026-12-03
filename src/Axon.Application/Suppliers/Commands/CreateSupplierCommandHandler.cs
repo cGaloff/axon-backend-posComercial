@@ -37,7 +37,8 @@ public class CreateSupplierCommandHandler : IRequestHandler<CreateSupplierComman
             request.Phone,
             request.Email,
             request.Address,
-            request.City);
+            request.City,
+            request.ActivityTypes);
 
         _dbContext.Suppliers.Add(supplier);
         await _unitOfWork.CommitAsync(cancellationToken);

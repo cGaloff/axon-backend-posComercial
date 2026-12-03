@@ -26,6 +26,7 @@ public class Supplier
     public string Email { get; private set; } = string.Empty;
     public string? Address { get; private set; }
     public string? City { get; private set; }
+    public List<string> ActivityTypes { get; private set; } = new();
     public bool IsActive { get; private set; }
     public DateTime CreatedAt { get; private set; }
 
@@ -41,9 +42,11 @@ public class Supplier
         string phone,
         string email,
         string? address = null,
-        string? city = null)
+        string? city = null,
+        List<string>? activityTypes = null)
     {
         ValidateRequiredFields(name, documentNumber, contactName, phone, email);
+        ValidateActivityTypes(activityTypes);
 
         return new Supplier
         {
@@ -56,6 +59,7 @@ public class Supplier
             Email = email,
             Address = address,
             City = city,
+            ActivityTypes = activityTypes ?? new(),
             IsActive = true,
             CreatedAt = DateTime.UtcNow
         };
@@ -69,9 +73,11 @@ public class Supplier
         string phone,
         string email,
         string? address,
-        string? city)
+        string? city,
+        List<string>? activityTypes = null)
     {
         ValidateRequiredFields(name, documentNumber, contactName, phone, email);
+        ValidateActivityTypes(activityTypes);
 
         Name = name;
         DocumentType = documentType;
@@ -81,11 +87,20 @@ public class Supplier
         Email = email;
         Address = address;
         City = city;
+        ActivityTypes = activityTypes ?? new();
     }
 
     public void Deactivate()
     {
         IsActive = false;
+    }
+
+    private static void ValidateActivityTypes(List<string>? activityTypes)
+    {
+        if (activityTypes is { Count: > 3 })
+        {
+            throw new DomainException("Un proveedor puede tener máximo 3 tipos de actividad.");
+        }
     }
 
     private static void ValidateRequiredFields(

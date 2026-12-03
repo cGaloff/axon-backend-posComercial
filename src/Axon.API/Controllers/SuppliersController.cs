@@ -55,7 +55,8 @@ public class SuppliersController : ControllerBase
             request.Phone,
             request.Email,
             request.Address,
-            request.City);
+            request.City,
+            request.ActivityTypes);
 
         var id = await _mediator.Send(command);
 
