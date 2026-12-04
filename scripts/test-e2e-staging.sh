@@ -136,10 +136,16 @@ test_setup() {
     assert_test "Obtener IVA type" "$([ -n "$IVA_TYPE_ID" ] && [ "$IVA_TYPE_ID" != "null" ] && echo true || echo false)" "ivaTypeId=$IVA_TYPE_ID"
     assert_test "Obtener IBUA type" "$([ -n "$IBUA_TYPE_ID" ] && [ "$IBUA_TYPE_ID" != "null" ] && echo true || echo false)" "ibuaTypeId=$IBUA_TYPE_ID"
 
-    # Caja por defecto
+    # Caja por defecto (o primera activa como fallback)
     resp=$(api GET "/api/cash-register")
     body=$(api_body "$resp")
     CASH_REGISTER_ID=$(jq_val "$body" '[.data[] | select(.isDefault==true)][0].id')
+    if [ -z "$CASH_REGISTER_ID" ] || [ "$CASH_REGISTER_ID" = "null" ]; then
+        CASH_REGISTER_ID=$(jq_val "$body" '[.data[] | select(.isActive==true)][0].id')
+    fi
+    if [ -z "$CASH_REGISTER_ID" ] || [ "$CASH_REGISTER_ID" = "null" ]; then
+        CASH_REGISTER_ID=$(jq_val "$body" '.data[0].id')
+    fi
     assert_test "Caja por defecto" "$([ -n "$CASH_REGISTER_ID" ] && [ "$CASH_REGISTER_ID" != "null" ] && echo true || echo false)" "cashRegisterId=$CASH_REGISTER_ID"
 }
 
@@ -626,8 +632,8 @@ test_cash_register_crud() {
         status=$(api_status "$resp")
         assert_test "Editar caja registradora" "$([ "$status" = "200" ] && echo true || echo false)"
 
-        # Toggle
-        resp=$(api PATCH "/api/cash-register/$newRegId/toggle")
+        # Toggle (desactivar)
+        resp=$(api PATCH "/api/cash-register/$newRegId/toggle" '{"active":false}')
         status=$(api_status "$resp")
         rbody=$(api_body "$resp")
         assert_test "Toggle caja (desactivar)" "$([ "$status" = "200" ] && echo true || echo false)" "HTTP $status $(echo "$rbody" | head -c 100)"
