@@ -9,6 +9,7 @@ EMAIL="${3:-admin@miempresa.com}"
 PASSWORD="${4:-Admin1234}"
 
 TOKEN=""
+USER_ID=""
 CASH_REGISTER_ID=""
 SESSION_ID=""
 UNIT_ID=""
@@ -99,8 +100,9 @@ test_login() {
 
     if [ "$status" = "200" ]; then
         TOKEN=$(jq_val "$rbody" '.data.accessToken')
+        USER_ID=$(jq_val "$rbody" '.data.userId')
         if [ -n "$TOKEN" ] && [ "$TOKEN" != "null" ]; then
-            pass "Login exitoso" "Token obtenido"
+            pass "Login exitoso" "Token obtenido, userId=$USER_ID"
             return 0
         fi
     fi
@@ -390,7 +392,7 @@ test_cash_session() {
     fi
 
     local body
-    body=$(jq -n --arg id "$CASH_REGISTER_ID" '{cashRegisterId:$id, initialAmount:100000}')
+    body=$(jq -n --arg id "$CASH_REGISTER_ID" --arg uid "$USER_ID" '{cashRegisterId:$id, cashierId:$uid, initialAmount:100000}')
     local resp
     resp=$(api POST "/api/cash-register/sessions/open" "$body")
     local status
@@ -595,7 +597,7 @@ test_close_session() {
     fi
 
     local resp
-    resp=$(api POST "/api/cash-register/sessions/$SESSION_ID/close" '{"observations":"Cierre E2E automatizado"}')
+    resp=$(api POST "/api/cash-register/sessions/$SESSION_ID/close" '{"countedAmount":0,"notes":"Cierre E2E automatizado","forceClose":true}')
     local status
     status=$(api_status "$resp")
     assert_test "Sesion de caja cerrada" "$([ "$status" = "200" ] && echo true || echo false)" "HTTP $status"
