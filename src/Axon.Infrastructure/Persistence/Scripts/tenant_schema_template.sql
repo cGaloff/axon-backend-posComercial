@@ -161,6 +161,18 @@ CREATE TABLE {SCHEMA_NAME}.stock_alerts (
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+CREATE TABLE {SCHEMA_NAME}.service_customers (
+    id UUID PRIMARY KEY,
+    name VARCHAR(200) NOT NULL,
+    document_number VARCHAR(30),
+    document_type VARCHAR(10),
+    email VARCHAR(200),
+    phone VARCHAR(50),
+    is_active BOOLEAN NOT NULL DEFAULT true,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ
+);
+
 CREATE TABLE {SCHEMA_NAME}.sales (
     id UUID PRIMARY KEY,
     sale_number VARCHAR(50) NOT NULL UNIQUE,
@@ -542,17 +554,6 @@ CREATE INDEX idx_login_attempts_created_user ON {SCHEMA_NAME}.login_attempts (cr
 -- Órdenes de servicio, directorio de clientes, ficha de inspección, historial y
 -- consecutivo OS-xxxxxx. Los repuestos referencian products; al entregar se
 -- genera una venta con el motor existente. Permisos y rol Técnico: tenant_seed.
-
-CREATE TABLE {SCHEMA_NAME}.service_customers (
-    id UUID PRIMARY KEY,
-    name VARCHAR(200) NOT NULL,
-    document_number VARCHAR(30),
-    email VARCHAR(200),
-    phone VARCHAR(50),
-    is_active BOOLEAN NOT NULL DEFAULT true,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-    updated_at TIMESTAMPTZ
-);
 
 CREATE TABLE {SCHEMA_NAME}.service_orders (
     id UUID PRIMARY KEY,
