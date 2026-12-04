@@ -15,6 +15,7 @@ public class TenantResolutionMiddleware
         "/api/subscription/extend",
         "/api/subscription/trial-info",
         "/api/webhooks",
+        "/api/platform",
         "/health"
     };
 
