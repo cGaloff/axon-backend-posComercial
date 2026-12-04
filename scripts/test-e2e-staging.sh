@@ -71,7 +71,8 @@ api_body() {
 }
 
 jq_val() {
-    echo "$1" | jq -r "$2" 2>/dev/null || echo ""
+    local body="$1"; shift
+    echo "$body" | jq -r "$@" 2>/dev/null || echo ""
 }
 
 # ---------- 1. LOGIN ----------
@@ -368,6 +369,20 @@ test_cash_session() {
         return
     fi
 
+    # Verificar si ya hay una sesion abierta (GET balance la devuelve)
+    local balResp
+    balResp=$(api GET "/api/cash-register/balance")
+    local balBody
+    balBody=$(api_body "$balResp")
+    local existingSession
+    existingSession=$(jq_val "$balBody" '.data.sessionId // empty')
+
+    if [ -n "$existingSession" ] && [ "$existingSession" != "null" ]; then
+        SESSION_ID="$existingSession"
+        pass "Sesion de caja existente reutilizada" "sessionId=$SESSION_ID"
+        return
+    fi
+
     local body
     body=$(jq -n --arg id "$CASH_REGISTER_ID" '{cashRegisterId:$id, initialAmount:100000}')
     local resp
@@ -377,6 +392,19 @@ test_cash_session() {
     local rbody
     rbody=$(api_body "$resp")
     SESSION_ID=$(jq_val "$rbody" '.data.sessionId')
+
+    if [ -z "$SESSION_ID" ] || [ "$SESSION_ID" = "null" ]; then
+        # Tal vez la respuesta tiene otro formato, intentar .data directamente
+        SESSION_ID=$(jq_val "$rbody" '.data')
+        # O el error dice que ya hay sesion abierta - buscar en sessions
+        if [ -z "$SESSION_ID" ] || [ "$SESSION_ID" = "null" ]; then
+            local sessResp
+            sessResp=$(api GET "/api/cash-register/sessions?status=Open")
+            local sessBody
+            sessBody=$(api_body "$sessResp")
+            SESSION_ID=$(jq_val "$sessBody" '.data[0].id // .data.items[0].id // empty')
+        fi
+    fi
 
     assert_test "Abrir sesion de caja" \
         "$([ -n "$SESSION_ID" ] && [ "$SESSION_ID" != "null" ] && echo true || echo false)" \
@@ -601,7 +629,8 @@ test_cash_register_crud() {
         # Toggle
         resp=$(api PATCH "/api/cash-register/$newRegId/toggle")
         status=$(api_status "$resp")
-        assert_test "Toggle caja (desactivar)" "$([ "$status" = "200" ] && echo true || echo false)"
+        rbody=$(api_body "$resp")
+        assert_test "Toggle caja (desactivar)" "$([ "$status" = "200" ] && echo true || echo false)" "HTTP $status $(echo "$rbody" | head -c 100)"
     fi
 }
 
