@@ -6,7 +6,7 @@ public class CashRegister
 {
     public Guid Id { get; private set; }
     public string Name { get; private set; } = string.Empty;
-    public string Description { get; private set; } = string.Empty;
+    public string? Description { get; private set; }
     public bool IsDefault { get; private set; }
     public bool IsActive { get; private set; }
 
@@ -14,7 +14,7 @@ public class CashRegister
     {
     }
 
-    public static CashRegister Create(string name, string description, bool isDefault = false)
+    public static CashRegister Create(string name, string? description, bool isDefault = false)
     {
         if (string.IsNullOrWhiteSpace(name))
         {
@@ -31,7 +31,7 @@ public class CashRegister
         };
     }
 
-    public void Update(string name, string description)
+    public void Update(string name, string? description)
     {
         if (string.IsNullOrWhiteSpace(name))
         {
